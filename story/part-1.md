@@ -119,6 +119,45 @@ Keep the feature focused and easy to use:
 
 Changes selected in the menu should visibly apply to the vehicle, and performance upgrades should affect how it drives. The goal is a useful, familiar car shop experience without unnecessary complexity.
 
+
+## Three tiers of vehicle customization
+
+Vehicle customization is split across three kinds of shops, each with a clear purpose and increasing range of options.
+
+### 1. Regular customization shop
+
+The regular shop handles the basics:
+- Simple engine upgrades
+- Paint and straightforward exterior cosmetics
+- Basic wheel and appearance choices
+
+Keep its menu clean and familiar, using the requested GTA V-style category-and-options layout.
+
+### 2. Performance and detail shop
+
+A second type of shop offers more involved upgrades without becoming an overly technical simulator:
+- Rims and wheel choices
+- Suspension upgrades and ride-height adjustment
+- Additional exterior cosmetics
+- Interior customization, including shifters and radios
+- Other practical performance and appearance upgrades
+
+These choices should visibly change the vehicle. Performance parts should have a noticeable, sensible effect on handling or driving.
+
+### 3. Crazy Customs
+
+A specialist shop called **Crazy Customs** offers full custom builds, especially converting eligible older cars into lowriders. Options include:
+- Convert an older compatible car into a lowrider
+- Install working hydraulics with visible lift, bounce, and hopping behavior
+- Slam the car with an extremely lowered ride height
+- Fit oversized rims and custom wheels
+- Add extensive exterior and interior customization
+- Build a distinctive, highly customized lowrider rather than just selecting a paint preset
+
+Crazy Customs is the place for the wild builds. Keep its options broad and expressive, while making sure the parts actually appear on the car and functional upgrades work in gameplay.
+
+The three shop types should remain distinct: basic upgrades at the regular shop, deeper performance and interior choices at the second shop, and full lowrider conversions and extreme customization at Crazy Customs.
+
 ## Creative direction
 
 Keep the experience fully 3D and open-world. Let players retain control during suitable cinematic conversations, especially while piloting the boat. Preserve the distinction between established story facts and details that are still undecided.
