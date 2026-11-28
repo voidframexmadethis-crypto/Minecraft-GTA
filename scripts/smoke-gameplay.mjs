@@ -152,14 +152,17 @@ try {
     } else {
       pass('stole a nearby car with F');
       await page.keyboard.down('KeyW');
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(3000);
       await page.keyboard.up('KeyW');
       const drove = await page.evaluate(() => {
         const v = window.__blockCity.player.vehicle;
-        return v ? { x: v.pos.x, z: v.pos.z } : null;
+        return v ? { x: v.pos.x, z: v.pos.z, speed: v.speed } : null;
       });
+      const speed = drove ? Math.abs(drove.speed) : 0;
+      if (speed > 1.5) pass(`throttle built ${speed.toFixed(1)} blocks/s`);
+      else fail(`throttle built no speed (${speed.toFixed(2)} blocks/s)`);
       const dist = drove ? Math.hypot(drove.x - driving.x, drove.z - driving.z) : 0;
-      if (dist > 0.3) pass(`car drove on W (${dist.toFixed(2)} blocks)`);
+      if (dist > 0.5) pass(`car drove on W (${dist.toFixed(2)} blocks)`);
       else fail(`car did not move on W (${dist.toFixed(2)} blocks)`);
     }
   }
