@@ -9,16 +9,25 @@ Minecraft-GTA is an original, fully 3D open-world game combining block-inspired 
 - **Tracy** — the opening playable protagonist. Her story begins in prison and is introduced through a counselor interview and a playable flashback.
 - **Trayvon** — the next playable protagonist. He lives in a run-down rental house and becomes involved in missions arranged by his landlord, Jayquan.
 
-## Opening: Tracy
+## Opening: Tracy — prison interview and playable flashback
 
-The game opens with Tracy in prison. A guard escorts her to meet with a counselor. During the conversation, the counselor asks what happened and why Tracy committed her crime.
+The very first scene is a cinematic opening inside the prison. Tracy is already incarcerated. The player initially watches a short scene rather than immediately controlling her: a prison guard approaches, escorts her through the prison, and leads her to the counselor's office. The guard and counselor scenes establish the setting and introduce Tracy before the player takes control.
 
-The player then takes control of Tracy in a playable flashback:
-1. Tracy robs a bank.
-2. She steals a lowrider to escape.
-3. Police pursue her through the streets.
+The counselor asks Tracy what happened and invites her to explain the events that brought her there. The conversation is intercut with short cinematic flashback moments. The flashback then becomes fully playable.
 
-After the flashback, the story returns to the counselor's office. The counselor explains that prison overcrowding may make Tracy eligible for release in approximately four months. This is presented as a possibility, not a guaranteed release date.
+### Playable flashback: the donut shop and bank robbery
+
+1. **Start at the donut shop.** The playable flashback opens with Tracy at a donut shop. This location is important to her personal history and should not be skipped.
+2. **Cross to the bank.** Tracy leaves the donut shop and heads to the bank directly across the street.
+3. **Retrieve her weapon.** Before entering, Tracy goes to her own parked car and retrieves a weapon from it. This should be shown clearly in the scene so the player understands where she got it.
+4. **The robbery.** Tracy enters the bank and announces, "This is a stickup!" The bank robbery becomes an active playable mission with clear objectives, reactions from people inside, and consequences.
+5. **Initial getaway.** Tracy exits and steals a vehicle to escape. The player takes control of the getaway.
+6. **Difficult police pursuit.** Police respond aggressively. Their search and pursuit behavior should be more challenging than the current prototype: they coordinate, search likely escape routes, maintain pressure, and do not instantly give up when Tracy turns a corner. The player must break line of sight, avoid search areas, and find a way to escape.
+7. **Second attempted vehicle theft and arrest.** After getting away from the initial pursuit, Tracy attempts to steal another car. This goes wrong and she is arrested again. This second arrest is a major story beat and leads into the prison/counselor framing sequence.
+
+The prison interview and flashback should use brief cinematic transitions throughout, but return control to the player whenever the story reaches a playable objective. Keep the robbery and pursuit fictional and game-like rather than presenting them as real-world instructions.
+
+The counselor conversation should resume after important flashback beats, allowing Tracy to explain what happened and giving the story room for character moments. The counselor explains that prison overcrowding may make Tracy eligible for release in approximately four months. This is presented as a possibility, not a guaranteed release date.
 
 A key part of Tracy's history is that, before going to prison, she left her baby at a donut shop. This detail should remain important to her character and the unfolding story; it should not be treated as a throwaway line.
 
