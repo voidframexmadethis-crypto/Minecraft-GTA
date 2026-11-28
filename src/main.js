@@ -206,42 +206,6 @@ storyContinue.addEventListener('click',()=>{
 });
 
 
-/* PLAYABLE FLASHBACK SET: donut shop, Tracy's parked car, and the bank across the boulevard. */
-const flashbackWorld = new THREE.Group(); scene.add(flashbackWorld);
-const shopPaint=worldMat(0xd8b98b),bankPaint=worldMat(0x9aabb0),signPaint=worldMat(0xb94332);
-function storyBuilding(x,z,w,d,h,paint,label){
-  const g=new THREE.Group();g.position.set(x,0,z);flashbackWorld.add(g);
-  cube(g,paint,0,h/2,0,w,h,d);
-  cube(g,worldMat(0x4b4540),0,h+0.16,0,w+0.35,0.32,d+0.35);
-  cube(g,worldMat(0x5b392b),0,1.45,d/2+0.08,w*0.55,1.7,0.16);
-  cube(g,worldMat(0x83b6c2),-w*0.27,2.0,d/2+0.1,w*0.19,1.2,0.08,false);
-  cube(g,worldMat(0x83b6c2),w*0.27,2.0,d/2+0.1,w*0.19,1.2,0.08,false);
-  cube(g,signPaint,0,h-0.8,d/2+0.2,w*0.72,0.8,0.22,false);
-  const labelMesh=cube(g,worldMat(0xf4e5c8),0,h-0.78,d/2+0.33,w*0.56,0.16,0.04,false);
-  labelMesh.userData.label=label;
-  return g;
-}
-storyBuilding(-30,-82,18,14,8,shopPaint,'DONUT SHOP');
-storyBuilding(15,-82,19,15,13,bankPaint,'BANK');
-cube(flashbackWorld,worldMat(0x343a3d),-7,-0.015,-82,9,0.14,32,false);
-cube(flashbackWorld,worldMat(0x343a3d),-30,-0.015,-62,34,0.14,10,false);
-cube(flashbackWorld,worldMat(0x343a3d),15,-0.015,-62,34,0.14,10,false);
-const donutCounter=cube(flashbackWorld,worldMat(0x8b6548),-30,1.1,-78,8,1.8,1.1,false);
-const flashbackCar=makeVoxelCar(-23,-72,0x1767a0);
-flashbackCar.userData={storyVehicle:true,unlocked:true,engineStarted:true,stolen:false,trackerEnabled:false};
-flashbackCar.visible=false;
-const weaponPickup=new THREE.Group();weaponPickup.position.set(-23,1.9,-72);flashbackWorld.add(weaponPickup);
-cube(weaponPickup,worldMat(0x24292d),0,0,0,0.7,0.16,0.2);
-cube(weaponPickup,worldMat(0x8d9699),0,0.1,0.02,0.36,0.08,0.12);
-weaponPickup.visible=false;
-const bankMarker=cube(flashbackWorld,worldMat(0xe5bd4c),15,0.25,-73,1.2,0.5,1.2,false);
-bankMarker.visible=false;
-let flashbackChaseTimer=0,flashbackEscapeTimer=0,secondTheftTimer=0;
-function startBankRobbery(){
-  openingStage='bank-robbery';openingControlUnlocked=false;driving=false;player.visible=true;
-  storyBeat('BANK · FLASHBACK','Tracy pushes through the doors and shouts: “This is a stickup!”','CONTINUE');
-}
-
 const keys=new Set();
 const touch={left:false,right:false,gas:false,brake:false};
 const moveStick={x:0,y:0,active:false};
@@ -427,6 +391,43 @@ function makeVoxelCar(x,z,color,type='civilian'){
   }
   return g;
 }
+/* PLAYABLE FLASHBACK SET: donut shop, Tracy's parked car, and the bank across the boulevard. */
+const flashbackWorld = new THREE.Group(); scene.add(flashbackWorld);
+const shopPaint=worldMat(0xd8b98b),bankPaint=worldMat(0x9aabb0),signPaint=worldMat(0xb94332);
+function storyBuilding(x,z,w,d,h,paint,label){
+  const g=new THREE.Group();g.position.set(x,0,z);flashbackWorld.add(g);
+  cube(g,paint,0,h/2,0,w,h,d);
+  cube(g,worldMat(0x4b4540),0,h+0.16,0,w+0.35,0.32,d+0.35);
+  cube(g,worldMat(0x5b392b),0,1.45,d/2+0.08,w*0.55,1.7,0.16);
+  cube(g,worldMat(0x83b6c2),-w*0.27,2.0,d/2+0.1,w*0.19,1.2,0.08,false);
+  cube(g,worldMat(0x83b6c2),w*0.27,2.0,d/2+0.1,w*0.19,1.2,0.08,false);
+  cube(g,signPaint,0,h-0.8,d/2+0.2,w*0.72,0.8,0.22,false);
+  const labelMesh=cube(g,worldMat(0xf4e5c8),0,h-0.78,d/2+0.33,w*0.56,0.16,0.04,false);
+  labelMesh.userData.label=label;
+  return g;
+}
+storyBuilding(-30,-82,18,14,8,shopPaint,'DONUT SHOP');
+storyBuilding(15,-82,19,15,13,bankPaint,'BANK');
+cube(flashbackWorld,worldMat(0x343a3d),-7,-0.015,-82,9,0.14,32,false);
+cube(flashbackWorld,worldMat(0x343a3d),-30,-0.015,-62,34,0.14,10,false);
+cube(flashbackWorld,worldMat(0x343a3d),15,-0.015,-62,34,0.14,10,false);
+const donutCounter=cube(flashbackWorld,worldMat(0x8b6548),-30,1.1,-78,8,1.8,1.1,false);
+const flashbackCar=makeVoxelCar(-23,-72,0x1767a0);
+flashbackCar.userData={storyVehicle:true,unlocked:true,engineStarted:true,stolen:false,trackerEnabled:false};
+flashbackCar.visible=false;
+const weaponPickup=new THREE.Group();weaponPickup.position.set(-23,1.9,-72);flashbackWorld.add(weaponPickup);
+cube(weaponPickup,worldMat(0x24292d),0,0,0,0.7,0.16,0.2);
+cube(weaponPickup,worldMat(0x8d9699),0,0.1,0.02,0.36,0.08,0.12);
+weaponPickup.visible=false;
+const bankMarker=cube(flashbackWorld,worldMat(0xe5bd4c),15,0.25,-73,1.2,0.5,1.2,false);
+bankMarker.visible=false;
+let flashbackChaseTimer=0,flashbackEscapeTimer=0,secondTheftTimer=0;
+function startBankRobbery(){
+  openingStage='bank-robbery';openingControlUnlocked=false;driving=false;player.visible=true;
+  storyBeat('BANK · FLASHBACK','Tracy pushes through the doors and shouts: “This is a stickup!”','CONTINUE');
+}
+
+
 const trafficColors=[0xc43e32,0xe0d9c8,0x273d59,0x47734c,0xc28b35,0x24282c,0x8d8c9b,0xf0f0e8,0x6c3d83,0x367f91];
 for(let i=0;i<18;i++){
   const axis=i%2, lane=(Math.floor(i/2)%3-1)*4.5;
