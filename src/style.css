@@ -31,3 +31,14 @@ canvas{touch-action:none}
 
 .voice-toggle{left:50%;right:auto;top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;transform:translateX(-50%);font-size:9px;padding:7px 9px}
 @media(max-width:800px){.voice-toggle{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;right:auto;bottom:auto}}
+
+
+/* Cinematic story dialogue for the prison opening. */
+#story-overlay{position:absolute;z-index:20;inset:0;display:none;align-items:flex-end;justify-content:center;padding:24px 16px calc(env(safe-area-inset-bottom,0px) + 24px);background:linear-gradient(180deg,#0000 28%,#050b10b8 100%);pointer-events:none}
+#story-overlay.visible{display:flex}
+.story-card{width:min(680px,100%);padding:18px 20px 16px;border:1px solid #ffffff55;border-left:4px solid #d6aa4d;border-radius:14px;background:linear-gradient(135deg,#101c24f5,#071116f5);color:#fff;box-shadow:0 14px 44px #0009;pointer-events:auto}
+.story-kicker{font-size:9px;letter-spacing:2px;color:#d7b86c;font-weight:900;margin-bottom:10px}
+#story-speaker{font-size:13px;letter-spacing:1.3px;font-weight:900}
+#story-line{font-size:15px;line-height:1.55;color:#e6edef;margin:10px 0 16px}
+#story-continue{border:1px solid #f0d58c;background:#d7a746;color:#15191b;border-radius:9px;padding:11px 18px;font-size:11px;font-weight:1000;letter-spacing:1px;min-width:132px}
+@media(max-width:600px){#story-overlay{padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 16px)}.story-card{padding:15px}.story-card #story-line{font-size:13px}}
