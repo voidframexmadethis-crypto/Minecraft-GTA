@@ -77,15 +77,17 @@ try {
   else fail(`no pedestrians found (key: ${world.pedKey})`);
 
   // --- walking -------------------------------------------------------------
+  // Headless software WebGL runs at only a few FPS and the game clamps dt to
+  // 0.05s per frame, so a short real-time hold advances very little game time.
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(2000);
   await page.keyboard.up('KeyW');
   const walked = await page.evaluate(() => {
     const p = window.__blockCity.player.pos;
     return { x: p.x, y: p.y, z: p.z };
   });
   const moved = Math.hypot(walked.x - world.pos.x, walked.z - world.pos.z);
-  if (moved > 0.3) pass(`player moved on W (${moved.toFixed(2)} blocks)`);
+  if (moved > 0.5) pass(`player moved on W (${moved.toFixed(2)} blocks)`);
   else fail(`player did not move on W (${moved.toFixed(2)} blocks)`);
 
   // --- breaking a block ----------------------------------------------------
