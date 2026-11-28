@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="description" content="Block City - an open voxel sandbox city with cars, pedestrians and police." />
+    <title>Block City — Open Voxel Sandbox</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="hud-tl">
+        <div id="brand">BLOCK CITY</div>
+        <div class="row">
+          <span class="label">HEALTH</span>
+          <div class="bar"><div id="health-fill"></div></div>
+        </div>
+        <div class="row">
+          <span class="label">CASH</span>
+          <span id="money">$0</span>
+        </div>
+      </div>
+
+      <div id="hud-tr">
+        <div id="stars">
+          <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+        </div>
+        <div id="clock">09:00</div>
+        <div id="speed"></div>
+      </div>
+
+      <div id="hud-bl">
+        <canvas id="minimap" width="220" height="220"></canvas>
+        <div id="district">DOWNTOWN</div>
+      </div>
+
+      <div id="hud-bc">
+        <div id="mode-hint">V — camera &nbsp;·&nbsp; F — enter/exit vehicle</div>
+        <div id="hotbar"></div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="toast"></div>
+      <div id="damage-flash"></div>
+      <div id="wasted" class="hidden"><span>WASTED</span></div>
+    </div>
+
+    <div id="overlay">
+      <div class="panel">
+        <h1>BLOCK CITY</h1>
+        <p class="tagline">An open voxel sandbox. Steal a ride. Cause some chaos.</p>
+        <p id="overlay-status">Generating city…</p>
+        <button id="play" disabled>CLICK TO PLAY</button>
+        <ul class="controls">
+          <li><b>WASD</b> move / drive</li>
+          <li><b>Mouse</b> look</li>
+          <li><b>Space</b> jump · <b>Shift</b> sprint</li>
+          <li><b>Left click</b> break block · <b>Right click</b> place</li>
+          <li><b>1–9</b> pick block · <b>F</b> steal / exit car</li>
+          <li><b>V</b> first / third person</li>
+        </ul>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
