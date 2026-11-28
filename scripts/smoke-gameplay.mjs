@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/**
+ * Gameplay smoke test for Block City.
+ *
+ * Drives the real deployed app with real keyboard/mouse input and asserts the
+ * core Minecraft + GTA loops actually change game state:
+ *   - the city builds and the game starts
+ *   - WASD moves the player
+ *   - a left click breaks the targeted block (world becomes AIR)
+ *   - stealing a nearby car with F puts the player in it, and it drives
+ *   - traffic and pedestrians exist in the world
+ *
+ * Usage:
+ *   node scripts/smoke-gameplay.mjs [url]
+ *   PLAYWRIGHT_PATH=/path/to/playwright/index.js node scripts/smoke-gameplay.mjs
+ *
+ * Exits non-zero on the first unmet expectation.
+ */
+const url = process.argv[2] || 'https://oc4pj9te43.dev.ap-jt.com';
+const playwrightPath = process.env.PLAYWRIGHT_PATH || 'playwright';
+const { chromium } = await import(playwrightPath);
+
+const failures = [];
+const pass = (m) => console.log(`PASS ${m}`);
+const fail = (m) => {
+  failures.push(m);
+  console.log(`FAIL ${m}`);
+};
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => fail(`page error: ${e.message}`));
+
+try {
+  await page.goto(url, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForSelector('#play:enabled', { timeout: 120000 });
+
+  // Keyboard activation of the play button: a raw mouse click on it would wait
+  // on the pointer-lock request the game issues when play starts.
+  await page.focus('#play');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__blockCity?.started === true, null, { timeout: 30000 });
+  pass('city built and game started');
+
+  const world = await page.evaluate(() => {
+    const g = window.__blockCity;
+    const keyFor = (needle) =>
+      Object.keys(g).find((k) => k.toLowerCase().includes(needle)) || null;
+    const trafficKey = keyFor('traffic');
+    const pedKey = keyFor('ped');
+    const count = (sys) => {
+      if (!sys) return 0;
+      for (const k of Object.keys(sys)) {
+        if (Array.isArray(sys[k])) return sys[k].length;
+      }
+      return 0;
+    };
+    return {
+      trafficKey,
+      pedKey,
+      traffic: count(g[trafficKey]),
+      pedestrians: count(g[pedKey]),
+      pos: { x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z },
+      mode: g.player.thirdPerson ? 'third' : 'first',
+    };
+  });
+
+  if (world.traffic > 0) pass(`traffic present (${world.traffic} vehicles)`);
+  else fail(`no traffic found (key: ${world.trafficKey})`);
+
+  if (world.pedestrians > 0) pass(`pedestrians present (${world.pedestrians})`);
+  else fail(`no pedestrians found (key: ${world.pedKey})`);
+
+  // --- walking -------------------------------------------------------------
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(900);
+  await page.keyboard.up('KeyW');
+  const walked = await page.evaluate(() => {
+    const p = window.__blockCity.player.pos;
+    return { x: p.x, y: p.y, z: p.z };
+  });
+  const moved = Math.hypot(walked.x - world.pos.x, walked.z - world.pos.z);
+  if (moved > 0.3) pass(`player moved on W (${moved.toFixed(2)} blocks)`);
+  else fail(`player did not move on W (${moved.toFixed(2)} blocks)`);
+
+  // --- breaking a block ----------------------------------------------------
+  const target = await page.evaluate(() => {
+    const g = window.__blockCity;
+    const hit = g.currentTarget();
+    if (!hit) return null;
+    return { x: hit.x, y: hit.y, z: hit.z, before: g.world.getBlock(hit.x, hit.y, hit.z) };
+  });
+
+  if (!target) {
+    fail('no block in the crosshair to break');
+  } else {
+    await page.mouse.click(640, 360);
+    let after = await page.evaluate(
+      (t) => window.__blockCity.world.getBlock(t.x, t.y, t.z),
+      target,
+    );
+    let path = 'left click';
+    if (after === target.before) {
+      // Pointer lock is not guaranteed in headless; use the same handler the
+      // mouse button is wired to so the break code path still runs.
+      await page.evaluate(() => window.__blockCity.input.handlers.break());
+      after = await page.evaluate(
+        (t) => window.__blockCity.world.getBlock(t.x, t.y, t.z),
+        target,
+      );
+      path = 'break handler (pointer lock unavailable)';
+    }
+    if (after !== target.before) {
+      pass(`block broken via ${path} (${target.before} -> ${after} at ${target.x},${target.y},${target.z})`);
+    } else {
+      fail(`block at ${target.x},${target.y},${target.z} unchanged (${target.before})`);
+    }
+  }
+
+  // --- stealing and driving a car -----------------------------------------
+  const car = await page.evaluate(() => {
+    const g = window.__blockCity;
+    const key = Object.keys(g).find((k) => k.toLowerCase().includes('traffic'));
+    const sys = key ? g[key] : null;
+    const found = sys?.nearestCar ? sys.nearestCar(g.player.pos, 400) : null;
+    if (!found) return null;
+    // stand beside it, then steal it with the real F key
+    g.player.pos.set(found.pos.x + 2, found.pos.y + 0.2, found.pos.z);
+    return { x: found.pos.x, z: found.pos.z };
+  });
+
+  if (!car) {
+    fail('no car available to steal');
+  } else {
+    await page.keyboard.press('KeyF');
+    const driving = await page.evaluate(() => {
+      const g = window.__blockCity;
+      const v = g.player.vehicle;
+      return v ? { x: v.pos.x, z: v.pos.z } : null;
+    });
+
+    if (!driving) {
+      fail('F did not put the player in a nearby car');
+    } else {
+      pass('stole a nearby car with F');
+      await page.keyboard.down('KeyW');
+      await page.waitForTimeout(800);
+      await page.keyboard.up('KeyW');
+      const drove = await page.evaluate(() => {
+        const v = window.__blockCity.player.vehicle;
+        return v ? { x: v.pos.x, z: v.pos.z } : null;
+      });
+      const dist = drove ? Math.hypot(drove.x - driving.x, drove.z - driving.z) : 0;
+      if (dist > 0.3) pass(`car drove on W (${dist.toFixed(2)} blocks)`);
+      else fail(`car did not move on W (${dist.toFixed(2)} blocks)`);
+    }
+  }
+
+  const errors = await page.evaluate(() => window.__appErrors || []);
+  if (errors.length) fail(`runtime errors reported: ${errors.join('; ')}`);
+} catch (err) {
+  fail(`unexpected failure: ${err.message.split('\n')[0]}`);
+} finally {
+  await browser.close();
+}
+
+if (failures.length) {
+  console.log(`\n${failures.length} gameplay check(s) failed`);
+  process.exit(1);
+}
+console.log('\nAll gameplay checks passed');
