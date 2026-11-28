@@ -11,7 +11,7 @@
     <div id="game">
       <div id="hud">
         <div class="brand">MINECRAFT<span>GTA</span><small>FIRST PLAYABLE</small></div>
-        <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
+        <div class="readout"><strong id="speed">0</strong><small>KM/H</small><div id="wanted" class="wanted">☆☆☆☆☆</div></div>
         <div class="status" id="status">ON FOOT · CITY TEST BLOCK</div>
       </div>
       <div id="help">JOYSTICK: MOVE / DRIVE · DRAG SCREEN: LOOK AROUND · E: ENTER / EXIT</div>
@@ -24,6 +24,17 @@
           <button data-control="enter" aria-label="Enter or exit vehicle">ENTER</button>
         </div>
       </div>
+      <canvas id="minimap" width="180" height="180" aria-label="City minimap"></canvas>
+      <div id="weapon-name">UNARMED</div>
+      <button id="weapon-toggle" class="utility-button" aria-label="Open weapon wheel">WEAPONS</button>
+      <button id="hotwire-button" class="utility-button utility-left">HOTWIRE</button>
+      <button id="lockpick-button" class="utility-button utility-left second">LOCKPICK</button>
+      <div id="weapon-wheel" aria-label="Weapon selection wheel">
+        <button data-weapon="0">FISTS<small>1</small></button><button data-weapon="1">PISTOL<small>2 · 48</small></button>
+        <button data-weapon="2">SMG<small>3 · 120</small></button><button data-weapon="3">SHOTGUN<small>4 · 24</small></button>
+        <button data-weapon="4">CARBINE<small>5 · 150</small></button>
+      </div>
+      <div id="action-panel"><strong id="action-title">VEHICLE ACCESS</strong><p id="action-progress">Complete the challenge.</p><button id="action-tap">TRY</button><button id="action-cancel">CANCEL</button></div>
       <div id="message">Walk up to the El Camino and press E to drive.</div>
       <div id="loading">BUILDING THE CITY…</div>
     </div>
