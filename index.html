@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#101a20" />
+    <meta name="description" content="Minecraft-GTA — an original voxel open-world driving game." />
+    <title>Minecraft-GTA | First Playable</title>
+  </head>
+  <body>
+    <div id="game">
+      <div id="hud">
+        <div class="brand">MINECRAFT<span>GTA</span><small>FIRST PLAYABLE</small></div>
+        <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
+        <div class="status" id="status">ON FOOT · CITY TEST BLOCK</div>
+      </div>
+      <div id="help">WASD / ARROWS: MOVE & DRIVE · E: ENTER / EXIT · H: HYDRAULICS</div>
+      <div id="touch-controls" aria-label="Touch driving controls">
+        <div class="touch-left">
+          <button data-control="left" aria-label="Steer left">◀</button>
+          <button data-control="right" aria-label="Steer right">▶</button>
+        </div>
+        <div class="touch-right">
+          <button data-control="brake" aria-label="Brake">BRAKE</button>
+          <button data-control="gas" aria-label="Accelerate">GAS</button>
+          <button data-control="hydraulics" aria-label="Activate hydraulics">HOP</button>
+          <button data-control="enter" aria-label="Enter or exit vehicle">ENTER</button>
+        </div>
+      </div>
+      <div id="message">Walk up to the El Camino and press E to drive.</div>
+      <div id="loading">BUILDING THE CITY…</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
