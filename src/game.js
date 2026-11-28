@@ -112,7 +112,9 @@ export class Game {
     this.spawn = worldData.spawn;
 
     this.world = new World(this.scene, worldData);
-    this.world.buildAll((p) => {
+    // buildAll yields to the browser between chunks, so it must be awaited
+    // before the game reports itself ready and enables the play button.
+    await this.world.buildAll((p) => {
       this.hud.setStatus(`Building city… ${Math.round(p * 100)}%`);
     });
     const genMs = Math.round(performance.now() - t0);
