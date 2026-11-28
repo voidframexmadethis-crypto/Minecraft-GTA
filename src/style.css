@@ -9,3 +9,22 @@
 #touch-controls button[data-control=hydraulics],#touch-controls button[data-control=enter]{height:48px}
 canvas{touch-action:none}
 @media(max-width:420px){#move-joystick{width:112px;height:112px}#move-stick-knob{width:48px;height:48px;margin:-24px}.touch-right{max-width:54%}}
+
+/* New open-world HUD: minimap, wanted level, weapon wheel and vehicle access. */
+#minimap{position:absolute;z-index:3;top:82px;right:12px;width:150px;height:150px;border:3px solid #d6d1b7;border-radius:50%;background:#172a2c;box-shadow:0 4px 16px #0008;pointer-events:none}
+.wanted{font-size:12px;letter-spacing:2px;color:#ffd34f;margin-top:4px}
+#weapon-name{position:absolute;z-index:3;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 210px);color:#fff;background:#071116c9;padding:6px 10px;border-radius:8px;font-size:10px;font-weight:900;pointer-events:none}
+.utility-button{position:absolute;z-index:4;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 175px);border:1px solid #ffffff8a;background:#10232de8;color:#fff;border-radius:10px;padding:10px 13px;font-size:10px;font-weight:900;touch-action:manipulation}
+.utility-left{right:auto;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 195px)}
+.utility-left.second{bottom:calc(env(safe-area-inset-bottom,0px) + 148px)}
+#weapon-wheel{display:none;position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,88vw);padding:14px;border:2px solid #e5c56d;border-radius:20px;background:#071116ed;grid-template-columns:repeat(2,1fr);gap:8px;box-shadow:0 10px 40px #000b}
+#weapon-wheel.open{display:grid}
+#weapon-wheel button,#action-panel button{border:1px solid #ffffff55;border-radius:10px;background:#213743;color:#fff;padding:12px 8px;font-weight:900;font-size:11px}
+#weapon-wheel button small{display:block;color:#c5d5d7;font-size:9px;margin-top:4px}
+#weapon-wheel button.selected{background:#d7a83f;color:#141414;border-color:#ffe6a0}
+#weapon-wheel button.selected small{color:#252525}
+#action-panel{display:none;position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,88vw);padding:18px;border:2px solid #d7a83f;border-radius:16px;background:#071116f2;color:white;text-align:center;box-shadow:0 10px 40px #000b}
+#action-panel.open{display:block}
+#action-panel p{font-size:12px;line-height:1.5;color:#d2e0df}
+#action-panel button{margin:5px}
+@media(max-width:800px){#minimap{width:112px;height:112px;top:76px;right:8px}.utility-button{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 178px);padding:8px 10px}.utility-left{left:8px;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 180px)}.utility-left.second{bottom:calc(env(safe-area-inset-bottom,0px) + 138px)}#weapon-name{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 218px)}}
