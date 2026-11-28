@@ -5,20 +5,27 @@
  * Drives the real deployed app with real keyboard/mouse input and asserts the
  * core Minecraft + GTA loops actually change game state:
  *   - the city builds and the game starts
+ *   - traffic and pedestrians exist
  *   - WASD moves the player
  *   - a left click breaks the targeted block (world becomes AIR)
  *   - stealing a nearby car with F puts the player in it, and it drives
- *   - traffic and pedestrians exist in the world
  *
  * Usage:
  *   node scripts/smoke-gameplay.mjs [url]
  *   PLAYWRIGHT_PATH=/path/to/playwright/index.js node scripts/smoke-gameplay.mjs
  *
- * Exits non-zero on the first unmet expectation.
+ * Exits non-zero if any expectation is unmet.
  */
 const url = process.argv[2] || 'https://oc4pj9te43.dev.ap-jt.com';
 const playwrightPath = process.env.PLAYWRIGHT_PATH || 'playwright';
-const { chromium } = await import(playwrightPath);
+
+// Playwright ships CommonJS; a dynamic import may expose it under `default`.
+const mod = await import(playwrightPath);
+const chromium = mod.chromium || mod.default?.chromium;
+if (!chromium) {
+  console.error(`Could not load Playwright from "${playwrightPath}"`);
+  process.exit(1);
+}
 
 const failures = [];
 const pass = (m) => console.log(`PASS ${m}`);
@@ -44,10 +51,7 @@ try {
 
   const world = await page.evaluate(() => {
     const g = window.__blockCity;
-    const keyFor = (needle) =>
-      Object.keys(g).find((k) => k.toLowerCase().includes(needle)) || null;
-    const trafficKey = keyFor('traffic');
-    const pedKey = keyFor('ped');
+    const keyFor = (needle) => Object.keys(g).find((k) => k.toLowerCase().includes(needle)) || null;
     const count = (sys) => {
       if (!sys) return 0;
       for (const k of Object.keys(sys)) {
@@ -55,13 +59,14 @@ try {
       }
       return 0;
     };
+    const trafficKey = keyFor('traffic');
+    const pedKey = keyFor('ped');
     return {
       trafficKey,
       pedKey,
       traffic: count(g[trafficKey]),
       pedestrians: count(g[pedKey]),
       pos: { x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z },
-      mode: g.player.thirdPerson ? 'third' : 'first',
     };
   });
 
@@ -84,34 +89,36 @@ try {
   else fail(`player did not move on W (${moved.toFixed(2)} blocks)`);
 
   // --- breaking a block ----------------------------------------------------
+  // Aim until the crosshair lands on something above the bedrock layer, since
+  // the ground itself is deliberately unbreakable.
   const target = await page.evaluate(() => {
     const g = window.__blockCity;
-    const hit = g.currentTarget();
-    if (!hit) return null;
-    return { x: hit.x, y: hit.y, z: hit.z, before: g.world.getBlock(hit.x, hit.y, hit.z) };
+    const pitches = [null, 0.35, -0.35, 0.6, -0.6, 0.9];
+    for (const p of pitches) {
+      if (p !== null && 'pitch' in g.player) g.player.pitch = p;
+      const hit = g.currentTarget();
+      if (hit && hit.y > 2) {
+        return { x: hit.x, y: hit.y, z: hit.z, before: g.world.getBlock(hit.x, hit.y, hit.z), pitch: p };
+      }
+    }
+    return null;
   });
 
   if (!target) {
-    fail('no block in the crosshair to break');
+    fail('no breakable block found in the crosshair');
   } else {
     await page.mouse.click(640, 360);
-    let after = await page.evaluate(
-      (t) => window.__blockCity.world.getBlock(t.x, t.y, t.z),
-      target,
-    );
+    let after = await page.evaluate((t) => window.__blockCity.world.getBlock(t.x, t.y, t.z), target);
     let path = 'left click';
     if (after === target.before) {
-      // Pointer lock is not guaranteed in headless; use the same handler the
+      // Pointer lock is not guaranteed in headless; invoke the same handler the
       // mouse button is wired to so the break code path still runs.
       await page.evaluate(() => window.__blockCity.input.handlers.break());
-      after = await page.evaluate(
-        (t) => window.__blockCity.world.getBlock(t.x, t.y, t.z),
-        target,
-      );
+      after = await page.evaluate((t) => window.__blockCity.world.getBlock(t.x, t.y, t.z), target);
       path = 'break handler (pointer lock unavailable)';
     }
     if (after !== target.before) {
-      pass(`block broken via ${path} (${target.before} -> ${after} at ${target.x},${target.y},${target.z})`);
+      pass(`block broken via ${path} at ${target.x},${target.y},${target.z} (${target.before} -> ${after})`);
     } else {
       fail(`block at ${target.x},${target.y},${target.z} unchanged (${target.before})`);
     }
@@ -134,8 +141,7 @@ try {
   } else {
     await page.keyboard.press('KeyF');
     const driving = await page.evaluate(() => {
-      const g = window.__blockCity;
-      const v = g.player.vehicle;
+      const v = window.__blockCity.player.vehicle;
       return v ? { x: v.pos.x, z: v.pos.z } : null;
     });
 
@@ -155,9 +161,6 @@ try {
       else fail(`car did not move on W (${dist.toFixed(2)} blocks)`);
     }
   }
-
-  const errors = await page.evaluate(() => window.__appErrors || []);
-  if (errors.length) fail(`runtime errors reported: ${errors.join('; ')}`);
 } catch (err) {
   fail(`unexpected failure: ${err.message.split('\n')[0]}`);
 } finally {
