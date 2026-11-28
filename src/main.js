@@ -120,6 +120,10 @@ cube(player,mat(0x292b31),0,0.35,0,0.75,0.35,0.45);
 
 const keys=new Set();
 const touch={left:false,right:false,gas:false,brake:false};
+const moveStick={x:0,y:0,active:false};
+let cameraYaw=0,cameraPitch=0.34,cameraPointer=null,lastPointerX=0,lastPointerY=0;
+const joystick=document.querySelector('#move-joystick');
+const stickKnob=document.querySelector('#move-stick-knob');
 let driving=false, speed=0, steer=0, hydraulic=0, hydraulicTarget=0, hop=0;
 const clock=new THREE.Clock();
 let lastMessage=0;
@@ -140,6 +144,34 @@ function toggleVehicle(){
     say('You stepped out of the El Camino.');
   }else say('Walk closer to the El Camino to enter.');
 }
+if(joystick){
+  const updateStick=e=>{
+    const r=joystick.getBoundingClientRect();
+    const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const max=r.width*0.34,len=Math.hypot(dx,dy),scale=len>max?max/len:1;
+    moveStick.x=THREE.MathUtils.clamp(dx*scale/max,-1,1);
+    moveStick.y=THREE.MathUtils.clamp(dy*scale/max,-1,1);
+    stickKnob.style.transform='translate('+moveStick.x*max+'px,'+moveStick.y*max+'px)';
+  };
+  joystick.addEventListener('pointerdown',e=>{e.preventDefault();moveStick.active=true;joystick.setPointerCapture(e.pointerId);updateStick(e);});
+  joystick.addEventListener('pointermove',e=>{if(moveStick.active)updateStick(e);});
+  const release=()=>{moveStick.active=false;moveStick.x=0;moveStick.y=0;stickKnob.style.transform='translate(0,0)';};
+  joystick.addEventListener('pointerup',release);joystick.addEventListener('pointercancel',release);
+}
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.clientX<innerWidth*0.38)return;
+  cameraPointer=e.pointerId;lastPointerX=e.clientX;lastPointerY=e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(cameraPointer!==e.pointerId)return;
+  cameraYaw-=(e.clientX-lastPointerX)*0.006;
+  cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastPointerY)*0.004,-0.12,0.95);
+  lastPointerX=e.clientX;lastPointerY=e.clientY;
+});
+const endCameraDrag=e=>{if(cameraPointer===e.pointerId)cameraPointer=null;};
+renderer.domElement.addEventListener('pointerup',endCameraDrag);
+renderer.domElement.addEventListener('pointercancel',endCameraDrag);
 document.querySelectorAll('#touch-controls button').forEach(btn=>{
   const c=btn.dataset.control;
   const down=e=>{e.preventDefault(); if(c==='enter'){toggleVehicle();return} if(c==='hydraulics'){hydraulicTarget=hydraulicTarget>0.5?0:1;return} touch[c]=true;};
@@ -149,10 +181,10 @@ document.querySelectorAll('#touch-controls button').forEach(btn=>{
 });
 
 function update(dt){
-  const forward=keys.has('w')||keys.has('arrowup')||touch.gas;
-  const reverse=keys.has('s')||keys.has('arrowdown')||touch.brake;
-  const left=keys.has('a')||keys.has('arrowleft')||touch.left;
-  const right=keys.has('d')||keys.has('arrowright')||touch.right;
+  const forward=keys.has('w')||keys.has('arrowup')||touch.gas||(moveStick.active&&moveStick.y<-0.22);
+  const reverse=keys.has('s')||keys.has('arrowdown')||touch.brake||(moveStick.active&&moveStick.y>0.45);
+  const left=keys.has('a')||keys.has('arrowleft')||touch.left||(moveStick.active&&moveStick.x<-0.2);
+  const right=keys.has('d')||keys.has('arrowright')||touch.right||(moveStick.active&&moveStick.x>0.2);
   if(driving){
     if(forward)speed+=18*dt;
     else if(reverse)speed-=24*dt;
@@ -171,14 +203,23 @@ function update(dt){
     carBody.rotation.z=steer*0.025;
     headlightGlow.intensity=0.0;
   }else{
-    const move=new THREE.Vector3((right?1:0)-(left?1:0),0,(forward?-1:0)+(reverse?1:0));
-    if(move.lengthSq()>0){move.normalize().multiplyScalar(7*dt); player.position.add(move); player.rotation.y=Math.atan2(move.x,move.z);}
+    const sx=moveStick.active?moveStick.x:((right?1:0)-(left?1:0));
+    const sy=moveStick.active?moveStick.y:((forward?-1:0)+(reverse?1:0));
+    const move=new THREE.Vector3(sx,0,sy);
+    if(move.lengthSq()>0.025){
+      const angle=Math.atan2(move.x,move.z)+cameraYaw;
+      const step=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(Math.min(1,move.length())*7*dt);
+      player.position.add(step);player.rotation.y=angle;
+    }
     speed=0;
   }
-  const target=driving?new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*10,6.2,car.position.z+Math.cos(car.rotation.y)*10):new THREE.Vector3(player.position.x+8,6,player.position.z+10);
+  const focus=driving?car.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
+  const followYaw=cameraYaw+(driving?car.rotation.y:0);
+  const distance=driving?10:9,height=driving?2.2:2.5;
+  const horizontal=Math.cos(cameraPitch)*distance;
+  const target=focus.clone().add(new THREE.Vector3(Math.sin(followYaw)*horizontal,height+Math.sin(cameraPitch)*distance,Math.cos(followYaw)*horizontal));
   camera.position.lerp(target,1-Math.pow(0.001,dt));
-  const look=driving?car.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
-  camera.lookAt(look);
+  camera.lookAt(focus);
   speedReadout.textContent=String(Math.round(Math.abs(speed)*3.6));
   statusReadout.textContent=driving?'DRIVING · VOXEL EL CAMINO':'ON FOOT · CITY TEST BLOCK';
   if(performance.now()-lastMessage>6500)message.textContent=driving?'H: HYDRAULICS · E: EXIT VEHICLE':'Walk up to the El Camino and press E to drive.';
