@@ -43,6 +43,26 @@ Three missions after the mansion meeting, Bobo takes Trayvon on a treasure-hunti
 - The group travels to search for treasure.
 - The exact treasure location and whether the discovery is on land or underwater are still undecided. Keep this open until the game's creator chooses.
 
+## Later story arc: Jayquan's fall and the motel
+
+As the story progresses, Jayquan eventually retires. After that, he loses the house connected to where the group has been living. The characters end up staying in an old, run-down motel instead. This marks a major change in their circumstances: the mansion-era comfort and Jayquan's influence are gone, and the characters have to deal with a much rougher living situation.
+
+## Later story arc: Trayvon is injured and Tracy steps in
+
+During one of his missions, Trayvon is shot and put out of action. Tracy has to look after him while he recovers. This shifts the relationship between the two characters: Tracy is no longer just following her own path; she has to take responsibility and help keep Trayvon safe.
+
+When Trayvon needs pills, Tracy tries to get them through a shady doctor and some sketchy contacts. The situation turns into a dangerous errand:
+
+1. Tracy gets involved with the suspicious people who claim they can get the pills.
+2. She drives them to meet a group of gang members.
+3. The gang members are told that there are no pills available.
+4. The confrontation escalates into a shootout.
+5. After the gunfire, the group eventually gets the pills.
+
+Tracy's reaction captures how far outside her comfort zone this has taken her. She says: **"This is not what I signed up for."**
+
+This sequence should feel tense and messy, with Tracy trying to help Trayvon but realizing she has been pulled into a dangerous situation she did not expect.
+
 ## Current story decisions and open questions
 
 - Tracy's baby was left at a donut shop before Tracy went to prison; this is an important story thread.
@@ -50,6 +70,9 @@ Three missions after the mansion meeting, Bobo takes Trayvon on a treasure-hunti
 - Trayvon works for his landlord Jayquan and takes missions connected to Jayquan's clients.
 - Bobo joins Trayvon for a boat-based treasure hunt three missions after the mansion meeting.
 - The treasure's exact location and discovery method remain undecided.
+- Jayquan eventually retires and loses the house; the group moves into an old, run-down motel.
+- Trayvon is shot during a mission, and Tracy takes care of him.
+- Tracy's attempt to obtain pills for Trayvon leads to a tense gang confrontation and shootout; the group eventually gets the pills.
 
 ## Creative direction
 
