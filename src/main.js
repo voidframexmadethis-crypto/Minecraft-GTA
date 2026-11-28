@@ -146,6 +146,65 @@ for(const x of [-0.22,0.22]){
 }
 let walkPhase=0;
 
+// Opening chapter: Tracy begins as a non-playable character in the prison.
+let openingStage='prison-cinematic';
+let openingControlUnlocked=false;
+let openingElapsed=0;
+let openingLineIndex=0;
+const openingOverlay=document.createElement('section');
+openingOverlay.id='story-overlay';
+openingOverlay.innerHTML='<div class="story-card"><div class="story-kicker">MINECRAFT-GTA · STORY MODE</div><div id="story-speaker">PRISON · MORNING</div><p id="story-line">Tracy stands quietly at the prison window, looking outside.</p><button id="story-continue" type="button">CONTINUE</button></div>';
+document.querySelector('#game').append(openingOverlay);
+const storySpeaker=openingOverlay.querySelector('#story-speaker');
+const storyLine=openingOverlay.querySelector('#story-line');
+const storyContinue=openingOverlay.querySelector('#story-continue');
+function storyBeat(speaker,line,button='CONTINUE'){
+  storySpeaker.textContent=speaker;storyLine.textContent=line;storyContinue.textContent=button;openingOverlay.classList.add('visible');
+}
+function closeStory(){openingOverlay.classList.remove('visible');}
+
+// Build a small, block-style prison visitation/cell area around the opening position.
+const prisonFloor=mat(0x747b7c),prisonWall=mat(0x626c70),prisonTrim=mat(0x333e43),windowGlass=mat(0x9bb9c0,0.25,0.15);
+cube(scene,prisonFloor,0,-0.08,10,19,0.22,20,false);
+cube(scene,prisonWall,-9,4,10,0.5,8,20,false);cube(scene,prisonWall,9,4,10,0.5,8,20,false);
+cube(scene,prisonWall,0,4,0.2,18,8,0.5,false);
+cube(scene,prisonWall,0,4,19.8,18,8,0.5,false);
+cube(scene,windowGlass,0,5.2,19.52,5.2,3.1,0.08,false);
+for(let x=-2.4;x<=2.41;x+=0.8)cube(scene,prisonTrim,x,5.2,19.38,0.12,3.4,0.16,false);
+cube(scene,prisonTrim,0,5.2,19.38,5.5,0.12,0.16,false);
+cube(scene,prisonTrim,0,3.5,19.38,5.5,0.12,0.16,false);
+for(let x=-8;x<=8;x+=4)cube(scene,prisonTrim,x,7.8,10,3.5,0.18,19,false);
+function makeStoryPerson(x,z,shirtColor){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const top=mat(shirtColor),skinTone=mat(0xb98260),darkCloth=mat(0x27313a);
+  cube(g,top,0,1.35,0,0.78,0.92,0.42);
+  cube(g,skinTone,0,2.15,0,0.72,0.72,0.72);
+  cube(g,darkCloth,0,2.48,0,0.76,0.16,0.76);
+  for(const side of [-1,1]){cube(g,top,side*0.52,1.38,0,0.28,0.82,0.32);cube(g,darkCloth,side*0.22,0.48,0,0.32,0.92,0.36);}
+  return g;
+}
+const prisonGuard=makeStoryPerson(-3,8,0x354b5d);
+const counselor=makeStoryPerson(0,-42,0x78634b);
+const officeFloor=cube(scene,prisonFloor,0,-0.06,-42,18,0.2,16,false);
+for(const x of [-9,9])cube(scene,prisonWall,x,3.5,-42,0.45,7,16,false);
+cube(scene,prisonWall,0,3.5,-50,18,7,0.45,false);
+cube(scene,mat(0x80664a),0,1.2,-43,5,0.18,2.2,false);
+cube(scene,mat(0x4c3c2d),0,1.75,-43,0.22,0.9,0.22,false);
+player.position.set(0,0,10);player.rotation.y=0;
+storyBeat('PRISON · MORNING','Tracy stands at the prison window, quietly looking outside.');
+storyContinue.addEventListener('click',()=>{
+  if(openingStage==='prison-cinematic'){
+    openingStage='guard-warning';storyBeat('PRISON GUARD','“Don’t be standing out here staring outside all day. Turn around.”');
+  }else if(openingStage==='guard-warning'){
+    openingStage='follow-guard';openingControlUnlocked=true;closeStory();say('OBJECTIVE · Follow the guard to the counselor.'); 
+  }else if(openingStage==='counselor-scene'){
+    openingStage='flashback-intro';storyBeat('COUNSELOR','“Tell me what happened, Tracy. Start wherever you need to.”','BEGIN FLASHBACK');
+  }else if(openingStage==='flashback-intro'){
+    openingStage='donut-shop';closeStory();say('FLASHBACK · Head to the donut shop.');
+    player.position.set(0,0,10); // The playable flashback chapter will transition from this story marker.
+  }
+});
+
 const keys=new Set();
 const touch={left:false,right:false,gas:false,brake:false};
 const moveStick={x:0,y:0,active:false};
@@ -201,6 +260,13 @@ document.querySelectorAll('#touch-controls button').forEach(btn=>{
 });
 
 function update(dt){
+  openingElapsed+=dt;
+  if(!openingControlUnlocked){
+    const focus=player.position.clone().add(new THREE.Vector3(0,1.2,0));
+    camera.position.lerp(new THREE.Vector3(0,4.2,1.8),1-Math.pow(0.001,dt));camera.lookAt(focus);
+    speedReadout.textContent='0';statusReadout.textContent='STORY · TRACY IN PRISON';
+    return;
+  }
   const forward=keys.has('w')||keys.has('arrowup')||touch.gas||(moveStick.active&&moveStick.y<-0.22);
   const reverse=keys.has('s')||keys.has('arrowdown')||touch.brake||(moveStick.active&&moveStick.y>0.45);
   const left=keys.has('a')||keys.has('arrowleft')||touch.left||(moveStick.active&&moveStick.x<-0.2);
@@ -463,6 +529,22 @@ function drawMinimap(){
 }
 function updateCity(dt){
   const t=clock.elapsedTime;
+  if(openingStage==='follow-guard'){
+    const target=new THREE.Vector3(0,0,-42);
+    const delta=target.clone().sub(prisonGuard.position);delta.y=0;
+    if(delta.length()>2){delta.normalize();prisonGuard.position.addScaledVector(delta,dt*1.45);prisonGuard.rotation.y=Math.atan2(delta.x,delta.z);}
+    if(player.position.distanceTo(prisonGuard.position)>3.2){
+      // Keep the counselor destination visible as a simple story waypoint.
+      if(player.position.distanceTo(target)<5){
+        openingStage='counselor-scene';openingControlUnlocked=false;
+        storyBeat('COUNSELOR','“Take a seat. I want to hear your side of what happened.”');
+      }
+    }
+  }
+  if(openingStage==='donut-shop'){
+    // Keep the existing city playable while the full donut-shop/bank mission set is built.
+    if(player.position.distanceTo(new THREE.Vector3(0,0,10))>2){openingStage='free-roam';}
+  }
   for(const v of ambientCars){
     const data=v.userData;
     if(data.police){
