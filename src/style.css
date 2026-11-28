@@ -28,3 +28,6 @@ canvas{touch-action:none}
 #action-panel p{font-size:12px;line-height:1.5;color:#d2e0df}
 #action-panel button{margin:5px}
 @media(max-width:800px){#minimap{width:112px;height:112px;top:76px;right:8px}.utility-button{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 178px);padding:8px 10px}.utility-left{left:8px;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 180px)}.utility-left.second{bottom:calc(env(safe-area-inset-bottom,0px) + 138px)}#weapon-name{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 218px)}}
+
+.voice-toggle{left:50%;right:auto;top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;transform:translateX(-50%);font-size:9px;padding:7px 9px}
+@media(max-width:800px){.voice-toggle{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;right:auto;bottom:auto}}
