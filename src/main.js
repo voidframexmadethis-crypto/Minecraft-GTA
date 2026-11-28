@@ -212,16 +212,18 @@ function update(dt){
     speed=THREE.MathUtils.clamp(speed,-12,38);
     const steerInput=(left?1:0)-(right?1:0);
     steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
-    car.rotation.y+=steer*dt*(0.35+Math.abs(speed)*0.035)*Math.sign(speed||1);
-    const dir=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
-    car.position.addScaledVector(dir,-speed*dt);
-    wheelGroups.forEach(w=>w.rotation.y=0);
-    wheelGroups.forEach(w=>w.children.forEach(wheel=>wheel.rotation.x-=speed*dt/0.58));
-    hydraulic=THREE.MathUtils.damp(hydraulic,hydraulicTarget,5,dt);
-    const bounce=hydraulicTarget>0.5?Math.max(0,Math.sin(performance.now()*0.012))*0.14:0;
-    carBody.position.y=hydraulic*0.48+bounce;
-    carBody.rotation.z=steer*0.025;
-    headlightGlow.intensity=0.0;
+    activeVehicle.rotation.y+=steer*dt*(0.35+Math.abs(speed)*0.035)*Math.sign(speed||1);
+    const dir=new THREE.Vector3(Math.sin(activeVehicle.rotation.y),0,Math.cos(activeVehicle.rotation.y));
+    activeVehicle.position.addScaledVector(dir,-speed*dt);
+    if(activeVehicle===car){
+      wheelGroups.forEach(w=>w.rotation.y=0);
+      wheelGroups.forEach(w=>w.children.forEach(wheel=>wheel.rotation.x-=speed*dt/0.58));
+      hydraulic=THREE.MathUtils.damp(hydraulic,hydraulicTarget,5,dt);
+      const bounce=hydraulicTarget>0.5?Math.max(0,Math.sin(performance.now()*0.012))*0.14:0;
+      carBody.position.y=hydraulic*0.48+bounce;
+      carBody.rotation.z=steer*0.025;
+      headlightGlow.intensity=0.0;
+    }
   }else{
     const sx=moveStick.active?moveStick.x:((right?1:0)-(left?1:0));
     const sy=moveStick.active?moveStick.y:((forward?-1:0)+(reverse?1:0));
@@ -239,15 +241,15 @@ function update(dt){
     torso.position.y=1.42+(walking?Math.abs(Math.sin(walkPhase*2))*0.035:0);
     speed=0;
   }
-  const focus=driving?car.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
-  const followYaw=cameraYaw+(driving?car.rotation.y:0);
+  const focus=driving?activeVehicle.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
+  const followYaw=cameraYaw+(driving?activeVehicle.rotation.y:0);
   const distance=driving?10:9,height=driving?2.2:2.5;
   const horizontal=Math.cos(cameraPitch)*distance;
   const target=focus.clone().add(new THREE.Vector3(Math.sin(followYaw)*horizontal,height+Math.sin(cameraPitch)*distance,Math.cos(followYaw)*horizontal));
   camera.position.lerp(target,1-Math.pow(0.001,dt));
   camera.lookAt(focus);
   speedReadout.textContent=String(Math.round(Math.abs(speed)*3.6));
-  statusReadout.textContent=driving?'DRIVING · VOXEL EL CAMINO':'ON FOOT · CITY TEST BLOCK';
+  statusReadout.textContent=driving?(activeVehicle===car?'DRIVING · VOXEL EL CAMINO':'DRIVING · CITY VEHICLE'):'ON FOOT · CALIFORNIA DISTRICT';
   if(performance.now()-lastMessage>6500)message.textContent=driving?'H: HYDRAULICS · E: EXIT VEHICLE':'Walk up to the El Camino and press E to drive.';
 }
 
@@ -283,10 +285,10 @@ for(let z=-245;z<245;z+=18){
   cube(scene,mats.line,0,0.07,z,0.2,0.025,7,false);
   palm(-15,z);palm(15,z);
 }
-for(let x=-235;x<245;x+=42){
+for(let x=-235;x<245;x+=78){
   if(Math.abs(x)<45)continue;
   cube(scene,mats.road,x,-0.01,0,14,0.13,500,false);
-  for(let z=-220;z<225;z+=55){
+  for(let z=-220;z<225;z+=92){
     districtBuilding(x+13,z,18,22,12+((Math.abs(x+z)%3)*4),[0xc9a77b,0xd6c19b,0xb7a18b,0xe0c79d][Math.abs(Math.floor(x+z))%4],true);
     districtBuilding(x-13,z+25,16,18,18,[0xc7b59a,0xa6a9a0,0xd5b78b][Math.abs(Math.floor(x-z))%3],false);
   }
@@ -464,11 +466,6 @@ function updateCity(dt){
 const baseUpdate=update;
 update=function(dt){
   baseUpdate(dt);
-  if(driving&&activeVehicle!==car){
-    if(keys.has('w')||touch.gas)activeVehicle.position.z-=dt*speed*0.7;
-    if(keys.has('s')||touch.brake)activeVehicle.position.z+=dt*speed*0.5;
-    activeVehicle.position.x+=Math.sin(activeVehicle.rotation.y)*speed*dt*0.4;
-  }
   updateCity(dt);
 };
 // Keyboard and mobile actions.
