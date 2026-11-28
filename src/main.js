@@ -112,11 +112,39 @@ for(const x of [-1.12,1.12]) {
 }
 const headlightGlow=new THREE.PointLight(0xffe2a2,0,13); headlightGlow.position.set(0,1.1,-3); car.add(headlightGlow);
 
-// Simple voxel player used for the on-foot prototype.
+// Fully articulated Minecraft-animation-style voxel avatar: square head,
+// rectangular torso, separate block arms and legs, and a simple pixel face.
 const player=new THREE.Group(); scene.add(player); player.position.set(0,0,10);
-cube(player,mat(0x3b6f9a),0,1.15,0,0.8,1.2,0.45);
-cube(player,mat(0xc98f65),0,2,0,0.65,0.65,0.65);
-cube(player,mat(0x292b31),0,0.35,0,0.75,0.35,0.45);
+const skin=mat(0xc98f65),shirt=mat(0x24618d),shirtShade=mat(0x194b70);
+const pants=mat(0x344b78),boots=mat(0x252a30),hair=mat(0x493326);
+const faceDark=mat(0x292321),eyeWhite=mat(0xf4eee0);
+const torso=new THREE.Group();torso.position.y=1.42;player.add(torso);
+cube(torso,shirt,0,0,0,0.82,0.92,0.42);
+cube(torso,shirtShade,0,-0.36,0.216,0.82,0.16,0.025,false);
+// Square head with block hair cap and pixel facial features.
+const head=new THREE.Group();head.position.set(0,2.18,0);player.add(head);
+cube(head,skin,0,0,0,0.78,0.78,0.78);
+cube(head,hair,0,0.34,-0.015,0.8,0.16,0.82);
+cube(head,hair,-0.31,0.22,0.19,0.16,0.24,0.42);
+for(const x of [-0.17,0.17]){
+  cube(head,eyeWhite,x,0.06,0.397,0.105,0.09,0.025,false);
+  cube(head,faceDark,x,0.055,0.414,0.045,0.075,0.018,false);
+}
+cube(head,faceDark,0,-0.16,0.405,0.13,0.055,0.025,false);
+// Independent shoulder and hip pivots create the classic block-character walk.
+const armPivots=[];
+for(const x of [-0.53,0.53]){
+  const arm=new THREE.Group();arm.position.set(x,1.78,0);player.add(arm);armPivots.push(arm);
+  cube(arm,shirt,0,-0.34,0,0.34,0.68,0.38);
+  cube(arm,skin,0,-0.78,0,0.34,0.24,0.38);
+}
+const legPivots=[];
+for(const x of [-0.22,0.22]){
+  const leg=new THREE.Group();leg.position.set(x,0.98,0);player.add(leg);legPivots.push(leg);
+  cube(leg,pants,0,-0.36,0,0.38,0.72,0.4);
+  cube(leg,boots,0,-0.78,0.07,0.4,0.2,0.52);
+}
+let walkPhase=0;
 
 const keys=new Set();
 const touch={left:false,right:false,gas:false,brake:false};
@@ -210,7 +238,13 @@ function update(dt){
       const angle=Math.atan2(move.x,move.z)+cameraYaw;
       const step=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(Math.min(1,move.length())*7*dt);
       player.position.add(step);player.rotation.y=angle;
+      walkPhase+=dt*10*Math.min(1,move.length());
     }
+    const walking=move.lengthSq()>0.025;
+    const swing=walking?Math.sin(walkPhase)*0.62:0;
+    legPivots[0].rotation.x=swing;legPivots[1].rotation.x=-swing;
+    armPivots[0].rotation.x=-swing*0.8;armPivots[1].rotation.x=swing*0.8;
+    torso.position.y=1.42+(walking?Math.abs(Math.sin(walkPhase*2))*0.035:0);
     speed=0;
   }
   const focus=driving?car.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
