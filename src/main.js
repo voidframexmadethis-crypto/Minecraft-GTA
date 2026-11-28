@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+import './style.css';
+
+const root = document.querySelector('#game');
+const loading = document.querySelector('#loading');
+const speedReadout = document.querySelector('#speed');
+const statusReadout = document.querySelector('#status');
+const message = document.querySelector('#message');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9cc9dc);
+scene.fog = new THREE.Fog(0x9cc9dc, 65, 190);
+
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 350);
+camera.position.set(0, 8, 13);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+root.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xd9efff, 0x65734a, 2.0));
+const sun = new THREE.DirectionalLight(0xffedc7, 3.0);
+sun.position.set(-35, 55, 25);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -65; sun.shadow.camera.right = 65;
+sun.shadow.camera.top = 65; sun.shadow.camera.bottom = -65;
+scene.add(sun);
+
+const mat = (color, roughness = 0.85, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const mats = {
+  grass: mat(0x648b4a), road: mat(0x30363a), sidewalk: mat(0xaaa99a),
+  line: mat(0xe8dca7), concrete: mat(0x858d8d), dark: mat(0x172127),
+  glass: new THREE.MeshStandardMaterial({ color:0x6ea6b5, roughness:0.22, metalness:0.35 }),
+  tire: mat(0x17191b), chrome: mat(0xb8c4c5,0.28,0.8), red: mat(0xb83328),
+  white: mat(0xe9e3d3), green: mat(0x477a45), blue: mat(0x356d9b)
+};
+
+function cube(parent, material, x,y,z,w,h,d, cast=true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+  mesh.position.set(x,y,z); mesh.castShadow = cast; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+
+const ground = cube(scene, mats.grass, 0,-0.55,0,220,1,220,false);
+cube(scene,mats.road,0,-0.02,0,18,0.12,180,false);
+cube(scene,mats.sidewalk,-10,-0.01,0,2,0.2,180,false);
+cube(scene,mats.sidewalk,10,-0.01,0,2,0.2,180,false);
+for(let z=-85;z<90;z+=12) cube(scene,mats.line,0,0.05,z,0.18,0.025,5,false);
+
+function building(x,z,w,d,h,color) {
+  const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  cube(g,mat(color),0,h/2,0,w,h,d);
+  cube(g,mat(0x3b4144),0,h+0.18,0,w+0.5,0.35,d+0.5);
+  const windowMat = mat(0x8fc1cb,0.3,0.25);
+  for(let y=3;y<h-1;y+=4) for(let xx=-w/2+2;xx<w/2-1;xx+=4) {
+    cube(g,windowMat,xx,y,d/2+0.035,1.5,1.8,0.08,false);
+    cube(g,windowMat,xx,y,-d/2-0.035,1.5,1.8,0.08,false);
+  }
+  for(let zz=-d/2+2;zz<d/2-1;zz+=4) {
+    cube(g,windowMat,w/2+0.035,4,zz,0.08,1.8,1.5,false);
+    cube(g,windowMat,-w/2-0.035,4,zz,0.08,1.8,1.5,false);
+  }
+  return g;
+}
+building(-20,-18,16,18,23,0xb47d58);
+building(21,-23,17,20,30,0x8b9a9b);
+building(-22,25,15,17,18,0xc5b68f);
+building(22,27,18,18,25,0x9b7969);
+building(-35,0,10,15,13,0x7f9990);
+building(36,3,11,16,16,0xc1a16f);
+
+function tree(x,z) {
+  const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  cube(g,mat(0x705039),0,1.5,0,0.9,3,0.9);
+  cube(g,mat(0x477b3e),0,4,0,4,3.5,4);
+  cube(g,mat(0x5b9147),-0.8,5.1,0.4,2.4,2,2.4);
+}
+for(const x of [-13,-14,13,14]) for(let z=-75;z<75;z+=18) tree(x,z);
+
+// A block-built classic coupe utility / El Camino-inspired lowrider.
+const car = new THREE.Group(); scene.add(car); car.position.set(-4,0.2,4);
+const carBody = new THREE.Group(); car.add(carBody);
+const bodyPaint = mat(0x1767a0,0.34,0.22);
+const roofPaint = mat(0x14547f,0.32,0.25);
+const wheelGroups=[];
+cube(carBody,bodyPaint,0,0.95,0,2.5,0.85,5.1);
+cube(carBody,bodyPaint,0,1.42,-1.25,2.45,0.55,2.4);
+cube(carBody,roofPaint,0,2.05,-1.35,2.1,0.9,2.1);
+cube(carBody,mats.glass,0,2.07,-0.25,1.95,0.68,0.08);
+cube(carBody,mats.glass,0,2.07,-2.42,1.95,0.65,0.08);
+cube(carBody,bodyPaint,0,1.35,1.9,2.35,0.18,1.1);
+cube(carBody,mat(0x123e5b),0,1.2,2.47,2.45,0.35,0.18);
+cube(carBody,mats.chrome,0,0.95,2.58,2.4,0.18,0.12);
+for(const x of [-1.12,1.12]) {
+  cube(carBody,mats.white,x,1.08,-2.57,0.42,0.28,0.12);
+  cube(carBody,mats.red,x,1.05,2.57,0.38,0.25,0.12);
+  const wheelPivot=new THREE.Group(); wheelPivot.position.set(x,0.62,0);
+  car.add(wheelPivot); wheelGroups.push(wheelPivot);
+  for(const z of [-1.72,1.75]) {
+    const wheel=new THREE.Group(); wheel.position.set(0,0,z); wheelPivot.add(wheel);
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.58,0.34,8),mats.tire);
+    tire.rotation.z=Math.PI/2; tire.castShadow=true; wheel.add(tire);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.37,8),mats.chrome);
+    hub.rotation.z=Math.PI/2; wheel.add(hub);
+  }
+}
+const headlightGlow=new THREE.PointLight(0xffe2a2,0,13); headlightGlow.position.set(0,1.1,-3); car.add(headlightGlow);
+
+// Simple voxel player used for the on-foot prototype.
+const player=new THREE.Group(); scene.add(player); player.position.set(0,0,10);
+cube(player,mat(0x3b6f9a),0,1.15,0,0.8,1.2,0.45);
+cube(player,mat(0xc98f65),0,2,0,0.65,0.65,0.65);
+cube(player,mat(0x292b31),0,0.35,0,0.75,0.35,0.45);
+
+const keys=new Set();
+const touch={left:false,right:false,gas:false,brake:false};
+let driving=false, speed=0, steer=0, hydraulic=0, hydraulicTarget=0, hop=0;
+const clock=new THREE.Clock();
+let lastMessage=0;
+function say(text){message.textContent=text; lastMessage=performance.now();}
+addEventListener('keydown',e=>{
+  keys.add(e.key.toLowerCase());
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if(e.key.toLowerCase()==='e') toggleVehicle();
+  if(e.key.toLowerCase()==='h') hydraulicTarget=hydraulicTarget>0.5?0:1;
+});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+function toggleVehicle(){
+  if(!driving && player.position.distanceTo(car.position)<5){
+    driving=true; player.visible=false; say('YOU ARE IN THE EL CAMINO · DRIVE!');
+  }else if(driving){
+    driving=false; player.visible=true;
+    player.position.set(car.position.x+2,0,car.position.z+1);
+    say('You stepped out of the El Camino.');
+  }else say('Walk closer to the El Camino to enter.');
+}
+document.querySelectorAll('#touch-controls button').forEach(btn=>{
+  const c=btn.dataset.control;
+  const down=e=>{e.preventDefault(); if(c==='enter'){toggleVehicle();return} if(c==='hydraulics'){hydraulicTarget=hydraulicTarget>0.5?0:1;return} touch[c]=true;};
+  const up=e=>{e.preventDefault(); if(c in touch)touch[c]=false;};
+  btn.addEventListener('pointerdown',down); btn.addEventListener('pointerup',up);
+  btn.addEventListener('pointercancel',up); btn.addEventListener('pointerleave',up);
+});
+
+function update(dt){
+  const forward=keys.has('w')||keys.has('arrowup')||touch.gas;
+  const reverse=keys.has('s')||keys.has('arrowdown')||touch.brake;
+  const left=keys.has('a')||keys.has('arrowleft')||touch.left;
+  const right=keys.has('d')||keys.has('arrowright')||touch.right;
+  if(driving){
+    if(forward)speed+=18*dt;
+    else if(reverse)speed-=24*dt;
+    else speed*=Math.pow(0.985,dt*60);
+    speed=THREE.MathUtils.clamp(speed,-12,38);
+    const steerInput=(left?1:0)-(right?1:0);
+    steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
+    car.rotation.y+=steer*dt*(0.35+Math.abs(speed)*0.035)*Math.sign(speed||1);
+    const dir=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
+    car.position.addScaledVector(dir,-speed*dt);
+    wheelGroups.forEach(w=>w.rotation.y=0);
+    wheelGroups.forEach(w=>w.children.forEach(wheel=>wheel.rotation.x-=speed*dt/0.58));
+    hydraulic=THREE.MathUtils.damp(hydraulic,hydraulicTarget,5,dt);
+    const bounce=hydraulicTarget>0.5?Math.max(0,Math.sin(performance.now()*0.012))*0.14:0;
+    carBody.position.y=hydraulic*0.48+bounce;
+    carBody.rotation.z=steer*0.025;
+    headlightGlow.intensity=0.0;
+  }else{
+    const move=new THREE.Vector3((right?1:0)-(left?1:0),0,(forward?-1:0)+(reverse?1:0));
+    if(move.lengthSq()>0){move.normalize().multiplyScalar(7*dt); player.position.add(move); player.rotation.y=Math.atan2(move.x,move.z);}
+    speed=0;
+  }
+  const target=driving?new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*10,6.2,car.position.z+Math.cos(car.rotation.y)*10):new THREE.Vector3(player.position.x+8,6,player.position.z+10);
+  camera.position.lerp(target,1-Math.pow(0.001,dt));
+  const look=driving?car.position.clone().add(new THREE.Vector3(0,1,0)):player.position.clone().add(new THREE.Vector3(0,1,0));
+  camera.lookAt(look);
+  speedReadout.textContent=String(Math.round(Math.abs(speed)*3.6));
+  statusReadout.textContent=driving?'DRIVING · VOXEL EL CAMINO':'ON FOOT · CITY TEST BLOCK';
+  if(performance.now()-lastMessage>6500)message.textContent=driving?'H: HYDRAULICS · E: EXIT VEHICLE':'Walk up to the El Camino and press E to drive.';
+}
+
+function animate(){
+  const dt=Math.min(clock.getDelta(),0.04);
+  update(dt); renderer.render(scene,camera); requestAnimationFrame(animate);
+}
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
+});
+loading.classList.add('hidden'); setTimeout(()=>loading.remove(),600);
+animate();
