@@ -88,12 +88,19 @@ export class Input {
   }
 
   requestLock() {
-    try {
-      const p = this.canvas.requestPointerLock();
-      if (p && typeof p.catch === 'function') p.catch(() => { this.dragLook = true; });
-    } catch (err) {
-      this.dragLook = true;
-    }
+    // Ask for pointer lock just after the initiating event finishes dispatching.
+    // Requesting it synchronously inside the click handler leaves Chromium
+    // holding the lock request open, which stalls the initiating action and can
+    // block the first frame from rendering.
+    setTimeout(() => {
+      if (this.locked) return;
+      try {
+        const p = this.canvas.requestPointerLock();
+        if (p && typeof p.catch === 'function') p.catch(() => { this.dragLook = true; });
+      } catch (err) {
+        this.dragLook = true;
+      }
+    }, 0);
   }
 
   isDown(code) {
