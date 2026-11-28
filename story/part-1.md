@@ -100,9 +100,13 @@ The opening playable story is organized into six missions: three with Tracy foll
 
 ### Tracy's first three missions
 
-1. **The Counselor** — Begin with Tracy in prison. A guard escorts her to the counselor, who asks about her past. This frames the story and leads into the flashback.
-2. **The Bank Job** — Play as Tracy during the bank robbery. The robbery is an active mission with objectives and consequences.
-3. **The Lowrider Getaway** — Tracy steals a lowrider and attempts to escape the police. The chase is playable. The sequence then returns to the counselor, who explains that overcrowding may make Tracy eligible for release in about four months.
+These three missions form one continuous opening chapter with cinematic counselor scenes between playable flashback sections:
+
+1. **The Counselor** — Open in prison. A guard escorts Tracy to the counselor. Their conversation begins, and the counselor asks what happened. The flashback starts at the donut shop.
+2. **The Bank Job** — Tracy leaves the donut shop, crosses to the bank, retrieves a weapon from her parked car, and robs the bank. The player controls the robbery and the first vehicle getaway.
+3. **No Easy Escape** — Police conduct a difficult, coordinated pursuit. Tracy manages to get away, but a later attempt to steal another car ends with her being arrested again. Return to the counselor's office for the next cinematic conversation and the explanation that overcrowding may make her eligible for release in about four months.
+
+The prison scenes, counselor dialogue, and flashback transitions should be cinematic but concise. The player must regain control for the donut-shop departure, bank robbery, getaway, pursuit, and second vehicle-theft sequence.
 
 TJ, Tracy's brother, is established as part of the story around this opening chapter. His precise mission appearances can be decided as the narrative is developed.
 
