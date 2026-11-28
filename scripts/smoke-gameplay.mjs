@@ -77,8 +77,33 @@ try {
   else fail(`no pedestrians found (key: ${world.pedKey})`);
 
   // --- walking -------------------------------------------------------------
-  // Headless software WebGL runs at only a few FPS and the game clamps dt to
-  // 0.05s per frame, so a short real-time hold advances very little game time.
+  // The spawn can face a wall, so point the player down the most open lane
+  // before walking; otherwise the collision solver stops it after a fraction
+  // of a block and the assertion measures a wall, not movement.
+  const aim = await page.evaluate(() => {
+    const g = window.__blockCity;
+    const p = g.player.pos;
+    const clearance = (yaw) => {
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      for (let d = 0.6; d <= 5; d += 0.4) {
+        if (g.world.boxCollides(
+          p.x + fx * d - 0.3, p.y + 0.2, p.z + fz * d - 0.3,
+          p.x + fx * d + 0.3, p.y + 1.6, p.z + fz * d + 0.3,
+        )) return d;
+      }
+      return 99;
+    };
+    let bestYaw = 0;
+    let bestClear = -1;
+    for (let i = 0; i < 8; i++) {
+      const yaw = (i / 8) * Math.PI * 2;
+      const c = clearance(yaw);
+      if (c > bestClear) { bestClear = c; bestYaw = yaw; }
+    }
+    if ('yaw' in g.player) g.player.yaw = bestYaw;
+    return { yaw: bestYaw, clearance: bestClear };
+  });
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(2000);
   await page.keyboard.up('KeyW');
@@ -87,7 +112,7 @@ try {
     return { x: p.x, y: p.y, z: p.z };
   });
   const moved = Math.hypot(walked.x - world.pos.x, walked.z - world.pos.z);
-  if (moved > 0.5) pass(`player moved on W (${moved.toFixed(2)} blocks)`);
+  if (moved > 0.5) pass(`player moved on W (${moved.toFixed(2)} blocks, ${aim.clearance.toFixed(1)} ahead)`);
   else fail(`player did not move on W (${moved.toFixed(2)} blocks)`);
 
   // --- breaking a block ----------------------------------------------------
@@ -151,6 +176,33 @@ try {
       fail('F did not put the player in a nearby car');
     } else {
       pass('stole a nearby car with F');
+      // Point the stolen car down the most open lane so the throttle is not
+      // immediately cancelled by a wall.
+      await page.evaluate(() => {
+        const g = window.__blockCity;
+        const v = g.player.vehicle;
+        const p = v.pos;
+        const clearance = (a) => {
+          const fx = -Math.sin(a);
+          const fz = -Math.cos(a);
+          for (let d = 1.2; d <= 8; d += 0.5) {
+            if (g.world.boxCollides(
+              p.x + fx * d - v.halfX, p.y + 0.15, p.z + fz * d - v.halfZ,
+              p.x + fx * d + v.halfX, p.y + 1.3, p.z + fz * d + v.halfZ,
+            )) return d;
+          }
+          return 99;
+        };
+        let bestAngle = v.angle;
+        let bestClear = -1;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const c = clearance(a);
+          if (c > bestClear) { bestClear = c; bestAngle = a; }
+        }
+        v.angle = bestAngle;
+        v.speed = 0;
+      });
       await page.keyboard.down('KeyW');
       await page.waitForTimeout(3000);
       await page.keyboard.up('KeyW');
