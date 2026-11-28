@@ -181,22 +181,21 @@ try {
       await page.evaluate(() => {
         const g = window.__blockCity;
         const v = g.player.vehicle;
-        const p = v.pos;
+        // Probe with the game's own rotation-aware collision test. Measuring
+        // with raw axis-aligned extents picks headings the physics engine then
+        // blocks, which reads as "the car does not drive".
         const clearance = (a) => {
           const fx = -Math.sin(a);
           const fz = -Math.cos(a);
-          for (let d = 1.2; d <= 8; d += 0.5) {
-            if (g.world.boxCollides(
-              p.x + fx * d - v.halfX, p.y + 0.15, p.z + fz * d - v.halfZ,
-              p.x + fx * d + v.halfX, p.y + 1.3, p.z + fz * d + v.halfZ,
-            )) return d;
+          for (let d = 0.5; d <= 8; d += 0.5) {
+            if (v.collidesAt(v.pos.x + fx * d, v.pos.z + fz * d, g.world)) return d;
           }
           return 99;
         };
         let bestAngle = v.angle;
         let bestClear = -1;
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
           const c = clearance(a);
           if (c > bestClear) { bestClear = c; bestAngle = a; }
         }
