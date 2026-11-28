@@ -263,7 +263,7 @@ function update(dt){
   openingElapsed+=dt;
   if(!openingControlUnlocked){
     const focus=player.position.clone().add(new THREE.Vector3(0,1.2,0));
-    camera.position.lerp(new THREE.Vector3(0,4.2,1.8),1-Math.pow(0.001,dt));camera.lookAt(focus);
+    camera.position.lerp(new THREE.Vector3(player.position.x,4.2,player.position.z+8),1-Math.pow(0.001,dt));camera.lookAt(focus);
     speedReadout.textContent='0';statusReadout.textContent='STORY · TRACY IN PRISON';
     return;
   }
