@@ -104,8 +104,14 @@ try {
     if ('yaw' in g.player) g.player.yaw = bestYaw;
     return { yaw: bestYaw, clearance: bestClear };
   });
+  // Poll while holding: an idle headless page throttles requestAnimationFrame,
+  // so one long wait advances almost no game time. Periodic evaluates keep the
+  // frame loop ticking and let the movement actually accumulate.
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(2000);
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(250);
+    await page.evaluate(() => window.__blockCity.player.pos.x);
+  }
   await page.keyboard.up('KeyW');
   const walked = await page.evaluate(() => {
     const p = window.__blockCity.player.pos;
@@ -203,7 +209,10 @@ try {
         v.speed = 0;
       });
       await page.keyboard.down('KeyW');
-      await page.waitForTimeout(3000);
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(300);
+        await page.evaluate(() => window.__blockCity.player.vehicle.speed);
+      }
       await page.keyboard.up('KeyW');
       const drove = await page.evaluate(() => {
         const v = window.__blockCity.player.vehicle;
