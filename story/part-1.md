@@ -105,6 +105,20 @@ TJ, Tracy's brother, is established as part of the story around this opening cha
 
 These are the opening mission beats; later missions, including the mansion meeting and Bobo's treasure hunt, follow the opening six. Keep the exact details of future jobs flexible until they are chosen.
 
+
+## Vehicle customization shops
+
+The open world should contain multiple ordinary car customization shops. Players can visit different shops to modify the vehicles they own or are driving.
+
+Keep the feature focused and easy to use:
+
+- **Engine customization:** offer straightforward engine upgrades that improve vehicle performance.
+- **Cosmetic customization:** let players change paint colors, rims, and other exterior appearance options.
+- **GTA V-style menu presentation:** use a clear, practical category-and-options menu inspired by the vehicle customization flow in GTA V. Do not use a GTA VI-style customization interface.
+- **Keep the shop simple:** the feature is about customizing the vehicle, not buying rooms, building garages, or adding apartment/interior management systems.
+
+Changes selected in the menu should visibly apply to the vehicle, and performance upgrades should affect how it drives. The goal is a useful, familiar car shop experience without unnecessary complexity.
+
 ## Creative direction
 
 Keep the experience fully 3D and open-world. Let players retain control during suitable cinematic conversations, especially while piloting the boat. Preserve the distinction between established story facts and details that are still undecided.
