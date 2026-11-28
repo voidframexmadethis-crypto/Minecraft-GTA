@@ -593,12 +593,11 @@ function updateCity(dt){
     const target=new THREE.Vector3(0,0,-42);
     const delta=target.clone().sub(prisonGuard.position);delta.y=0;
     if(delta.length()>2){delta.normalize();prisonGuard.position.addScaledVector(delta,dt*1.45);prisonGuard.rotation.y=Math.atan2(delta.x,delta.z);}
-    if(player.position.distanceTo(prisonGuard.position)>3.2){
-      // Keep the counselor destination visible as a simple story waypoint.
-      if(player.position.distanceTo(target)<5){
-        openingStage='counselor-scene';openingControlUnlocked=false;
-        storyBeat('COUNSELOR','“Take a seat. I want to hear your side of what happened.”');
-      }
+    // Trigger when Tracy reaches the counselor's office, regardless of how close
+    // she is standing to the guard at the doorway.
+    if(player.position.distanceTo(target)<5 && prisonGuard.position.distanceTo(target)<3.5){
+      openingStage='counselor-scene';openingControlUnlocked=false;
+      storyBeat('COUNSELOR','“Take a seat. I want to hear your side of what happened.”');
     }
   }
   if(openingStage==='donut-shop'){
