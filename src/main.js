@@ -163,15 +163,7 @@ addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='h') hydraulicTarget=hydraulicTarget>0.5?0:1;
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-function toggleVehicle(){
-  if(!driving && player.position.distanceTo(car.position)<5){
-    driving=true; player.visible=false; say('YOU ARE IN THE EL CAMINO · DRIVE!');
-  }else if(driving){
-    driving=false; player.visible=true;
-    player.position.set(car.position.x+2,0,car.position.z+1);
-    say('You stepped out of the El Camino.');
-  }else say('Walk closer to the El Camino to enter.');
-}
+// Vehicle interaction is handled by the expanded city system below.
 if(joystick){
   const updateStick=e=>{
     const r=joystick.getBoundingClientRect();
@@ -258,6 +250,240 @@ function update(dt){
   statusReadout.textContent=driving?'DRIVING · VOXEL EL CAMINO':'ON FOOT · CITY TEST BLOCK';
   if(performance.now()-lastMessage>6500)message.textContent=driving?'H: HYDRAULICS · E: EXIT VEHICLE':'Walk up to the El Camino and press E to drive.';
 }
+
+
+// --- Living city expansion: California-inspired downtown, traffic, pedestrians,
+// police response, minimap, weapon selection, and fictional vehicle-theft minigames.
+const ambientCars=[];
+const pedestrians=[];
+const policeUnits=[];
+const worldMat=(color)=>mat(color,0.88,0);
+cube(scene,worldMat(0x638b4a),0,-0.58,0,620,0.25,620,false);
+function palm(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  cube(g,worldMat(0x79543a),0,3.1,0,0.65,6.2,0.65);
+  for(let i=0;i<5;i++){
+    const frond=cube(g,worldMat(0x397a43),Math.cos(i*1.256)*2,6.0,Math.sin(i*1.256)*2,1.2,0.22,3.6);
+    frond.rotation.y=i*1.256;
+  }
+}
+function districtBuilding(x,z,w,d,h,color,sign){
+  const g=building(x,z,w,d,h,color);
+  cube(g,worldMat(0xead5a6),0,1.3,d/2+0.12,w*0.72,1.1,0.18,false);
+  if(sign) cube(g,worldMat(0xe8a83d),0,h+0.55,0,w*0.5,0.35,0.25,false);
+  return g;
+}
+// A wider Los Angeles-inspired grid: palm boulevards, stucco blocks,
+// low-rise shops, apartment towers, a beach-side strip and a freeway.
+cube(scene,mats.road,0,-0.015,-130,22,0.14,250,false);
+cube(scene,mats.road,0,-0.015,115,22,0.14,250,false);
+cube(scene,mats.road,-125,-0.015,0,250,0.14,20,false);
+cube(scene,mats.road,125,-0.015,0,250,0.14,20,false);
+for(let z=-245;z<245;z+=18){
+  cube(scene,mats.line,0,0.07,z,0.2,0.025,7,false);
+  palm(-15,z);palm(15,z);
+}
+for(let x=-235;x<245;x+=42){
+  if(Math.abs(x)<45)continue;
+  cube(scene,mats.road,x,-0.01,0,14,0.13,500,false);
+  for(let z=-220;z<225;z+=55){
+    districtBuilding(x+13,z,18,22,12+((Math.abs(x+z)%3)*4),[0xc9a77b,0xd6c19b,0xb7a18b,0xe0c79d][Math.abs(Math.floor(x+z))%4],true);
+    districtBuilding(x-13,z+25,16,18,18,[0xc7b59a,0xa6a9a0,0xd5b78b][Math.abs(Math.floor(x-z))%3],false);
+  }
+}
+for(let x=-220;x<=220;x+=24){
+  districtBuilding(x,-260,18,26,20+(Math.abs(x)%3)*5,0xd8c49f,true);
+  palm(x+10,-242);
+}
+// Southern California coastal edge and a long Pacific Coast-style boulevard.
+cube(scene,worldMat(0x4b9bb5),0,-0.48,-315,620,0.18,100,false);
+cube(scene,worldMat(0xd8c18c),0,-0.42,-255,620,0.2,24,false);
+cube(scene,mats.road,0,-0.02,-238,620,0.14,13,false);
+for(let x=-280;x<300;x+=26)palm(x,-221);
+
+function makeVoxelCar(x,z,color,type='civilian'){
+  const g=new THREE.Group();g.position.set(x,0.15,z);scene.add(g);
+  const paint=worldMat(color),glass=mat(0x83b8c4,0.25,0.3);
+  cube(g,paint,0,0.92,0,2.45,0.82,4.5);
+  cube(g,paint,0,1.55,-0.55,2.05,0.62,2.2);
+  cube(g,glass,0,1.57,-1.68,1.82,0.48,0.08,false);
+  cube(g,glass,0,1.57,0.58,1.82,0.48,0.08,false);
+  cube(g,mat(0x17191b),0,0.95,2.28,2.2,0.24,0.12);
+  for(const wx of [-1.12,1.12])for(const wz of [-1.45,1.45]){
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.48,0.48,0.3,8),mats.tire);
+    tire.rotation.z=Math.PI/2;tire.position.set(wx,0.5,wz);g.add(tire);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.32,8),mats.chrome);
+    hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+  }
+  if(type==='police'){
+    cube(g,worldMat(0xf1eee2),0,2.05,-0.25,1.2,0.18,0.45);
+    const red= new THREE.PointLight(0xff2020,1.5,8);red.position.set(-0.45,2.25,0);g.add(red);
+    const blue= new THREE.PointLight(0x246bff,1.5,8);blue.position.set(0.45,2.25,0);g.add(blue);
+  }
+  return g;
+}
+const trafficColors=[0xc43e32,0xe0d9c8,0x273d59,0x47734c,0xc28b35,0x24282c,0x8d8c9b,0xf0f0e8,0x6c3d83,0x367f91];
+for(let i=0;i<18;i++){
+  const axis=i%2, lane=(Math.floor(i/2)%3-1)*4.5;
+  const g=makeVoxelCar(axis?lane:(i%2?1:-1)*28,axis?(i*24-190):(i*19-160),trafficColors[i%trafficColors.length]);
+  g.userData={axis,lane,phase:i*7.3,baseX:g.position.x,baseZ:g.position.z};
+  ambientCars.push(g);
+}
+function makePedestrian(x,z,index){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const shirtColors=[0x3b6c8e,0xb94b38,0x6d7c48,0x7d5791,0xd1a34e];
+  const skinMat=worldMat([0x9c684b,0xc58c67,0xe0b38c,0x704a38][index%4]);
+  const top=worldMat(shirtColors[index%shirtColors.length]),legs=worldMat(0x303b50);
+  cube(g,top,0,1.35,0,0.7,0.85,0.38);
+  cube(g,skinMat,0,2.05,0,0.62,0.62,0.62);
+  cube(g,worldMat(0x35291f),0,2.34,-0.03,0.64,0.14,0.65);
+  const limbs=[];
+  for(const side of [-1,1]){
+    const arm=new THREE.Group();arm.position.set(side*0.48,1.65,0);g.add(arm);cube(arm,top,0,-0.3,0,0.25,0.6,0.28);
+    const leg=new THREE.Group();leg.position.set(side*0.2,0.92,0);g.add(leg);cube(leg,legs,0,-0.35,0,0.28,0.7,0.3);
+    limbs.push(arm,leg);
+  }
+  g.userData={phase:index*1.7,origin:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x+Math.sin(index)*8,0,z+Math.cos(index)*8),limbs};
+  pedestrians.push(g);
+}
+for(let i=0;i<26;i++){
+  const side=i%2?1:-1;
+  makePedestrian(side*(12+Math.floor(i/2)%4*2),-175+i*13,i);
+}
+let wantedLevel=0,weaponWheelOpen=false,selectedWeapon=0,interactionMode=null,interactionProgress=0;
+const weapons=['Unarmed','Pistol','SMG','Shotgun','Carbine'];
+const weaponAmmo=[0,48,120,24,150];
+const minimap=document.querySelector('#minimap');
+const mapCtx=minimap?.getContext('2d');
+const wantedReadout=document.querySelector('#wanted');
+const weaponWheel=document.querySelector('#weapon-wheel');
+const weaponName=document.querySelector('#weapon-name');
+const actionPanel=document.querySelector('#action-panel');
+const actionTitle=document.querySelector('#action-title');
+const actionProgress=document.querySelector('#action-progress');
+function setWeapon(index){
+  selectedWeapon=(index+weapons.length)%weapons.length;
+  weaponName.textContent=weapons[selectedWeapon];
+  weaponWheel.querySelectorAll('[data-weapon]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.weapon)===selectedWeapon));
+}
+function toggleWeaponWheel(force){
+  weaponWheelOpen=force??!weaponWheelOpen;
+  weaponWheel.classList.toggle('open',weaponWheelOpen);
+  if(weaponWheelOpen) say('WEAPON SELECT · choose a slot');
+}
+weaponWheel.querySelectorAll('[data-weapon]').forEach(el=>el.addEventListener('click',()=>{setWeapon(Number(el.dataset.weapon));toggleWeaponWheel(false);}));
+function nearbyCar(){
+  let found=null,dist=7;
+  for(const candidate of [car,...ambientCars]){
+    const d=player.position.distanceTo(candidate.position);
+    if(d<dist){found=candidate;dist=d;}
+  }
+  return found;
+}
+function beginInteraction(mode){
+  const target=nearbyCar();
+  if(!target){say('Move closer to a vehicle first.');return;}
+  if(target===car){say('Your El Camino is already yours. Press ENTER to drive.');return;}
+  interactionMode=mode;interactionProgress=0;
+  actionPanel.classList.add('open');
+  actionTitle.textContent=mode==='hotwire'?'HOTWIRE THE IGNITION':'PICK THE DOOR LOCK';
+  actionProgress.textContent=mode==='hotwire'?'Tap the timing button when the marker is in the green zone.':'Find the pin sequence: tap when the tumblers line up.';
+  say(mode==='hotwire'?'Hotwire challenge started.':'Lockpick challenge started.');
+}
+function finishInteraction(success){
+  actionPanel.classList.remove('open');
+  if(success){
+    const target=nearbyCar();
+    if(target){target.userData.stolen=true;target.userData.unlocked=true;wantedLevel=Math.min(5,wantedLevel+1);say('VEHICLE STARTED · POLICE ALERT!');}
+  }else say('The attempt failed. Try again.');
+  interactionMode=null;
+}
+document.querySelector('#action-tap').addEventListener('click',()=>{
+  if(!interactionMode)return;
+  const success=Math.random()>0.28;
+  if(success)finishInteraction(true);else{interactionProgress++;if(interactionProgress>=3)finishInteraction(false);else actionProgress.textContent='Not quite. One more precise attempt.';}
+});
+document.querySelector('#action-cancel').addEventListener('click',()=>{interactionMode=null;actionPanel.classList.remove('open');});
+function toggleVehicle(){
+  if(driving){
+    driving=false;player.visible=true;player.position.set(car.position.x+2,0,car.position.z+1);say('You stepped out of the El Camino.');return;
+  }
+  const target=nearbyCar();
+  if(!target){say('Walk closer to a vehicle to enter.');return;}
+  if(target!==car&&!target.userData.unlocked){say('This vehicle is locked. Use LOCKPICK or HOTWIRE.');return;}
+  driving=true;player.visible=false;activeVehicle=target;
+  say(target===car?'YOU ARE IN THE EL CAMINO · DRIVE!':'STOLEN VEHICLE · POLICE ALERT!');
+  if(target!==car)wantedLevel=Math.max(1,wantedLevel);
+}
+let activeVehicle=car;
+function drawMinimap(){
+  if(!mapCtx)return;
+  const w=minimap.width,h=minimap.height;
+  mapCtx.clearRect(0,0,w,h);mapCtx.fillStyle='#172a2c';mapCtx.fillRect(0,0,w,h);
+  const scale=0.27,cx=driving?activeVehicle.position.x:player.position.x,cz=driving?activeVehicle.position.z:player.position.z;
+  mapCtx.save();mapCtx.translate(w/2,h/2);
+  mapCtx.fillStyle='#555c5b';
+  for(let n=-5;n<=5;n++){mapCtx.fillRect(n*42*scale-2,-h/2,4,h);mapCtx.fillRect(-w/2,n*42*scale-2,w,4);}
+  mapCtx.fillStyle='#c6b58c';
+  for(const b of [[-20,-18,16,18],[21,-23,17,20],[-22,25,15,17],[22,27,18,18]])mapCtx.fillRect((b[0]-cx)*scale,(b[1]-cz)*scale,b[2]*scale,b[3]*scale);
+  for(const npc of pedestrians){const x=(npc.position.x-cx)*scale,y=(npc.position.z-cz)*scale;if(Math.abs(x)<w/2&&Math.abs(y)<h/2){mapCtx.fillStyle='#f2d58b';mapCtx.fillRect(x-1,y-1,3,3);}}
+  for(const v of ambientCars){const x=(v.position.x-cx)*scale,y=(v.position.z-cz)*scale;if(Math.abs(x)<w/2&&Math.abs(y)<h/2){mapCtx.fillStyle=v.userData.type==='police'?'#ff4242':'#8bd3df';mapCtx.fillRect(x-2,y-2,4,4);}}
+  const heading=driving?activeVehicle.rotation.y:player.rotation.y;
+  mapCtx.rotate(-heading);mapCtx.fillStyle='#f5c84c';mapCtx.beginPath();mapCtx.moveTo(0,-7);mapCtx.lineTo(5,6);mapCtx.lineTo(0,3);mapCtx.lineTo(-5,6);mapCtx.closePath();mapCtx.fill();
+  mapCtx.restore();
+  mapCtx.fillStyle='#fff';mapCtx.font='bold 9px Arial';mapCtx.fillText('DOWNTOWN · CA',7,12);
+}
+function updateCity(dt){
+  const t=clock.elapsedTime;
+  for(const v of ambientCars){
+    const data=v.userData;
+    if(data.police){
+      const target=driving?activeVehicle.position:player.position;
+      const delta=target.clone().sub(v.position);delta.y=0;
+      if(delta.length()>2){delta.normalize();v.position.addScaledVector(delta,dt*(8+wantedLevel*1.5));v.rotation.y=Math.atan2(-delta.x,-delta.z);}
+    }else if(!data.stolen){
+      if(data.axis===0)v.position.z=data.baseZ+Math.sin(t*0.12+data.phase)*18;
+      else v.position.x=data.baseX+Math.sin(t*0.12+data.phase)*18;
+    }
+  }
+  for(const npc of pedestrians){
+    const d=npc.userData;d.phase+=dt;
+    if(npc.position.distanceTo(d.target)<1.2){d.target.set(d.origin.x+Math.sin(d.phase*0.23)*8,0,d.origin.z+Math.cos(d.phase*0.19)*8);}
+    const dir=d.target.clone().sub(npc.position);dir.y=0;
+    if(dir.length()>0.1){dir.normalize();npc.position.addScaledVector(dir,dt*0.85);npc.rotation.y=Math.atan2(dir.x,dir.z);}
+    const swing=Math.sin(d.phase*5)*0.35;d.limbs[1].rotation.x=swing;d.limbs[3].rotation.x=-swing;
+    d.limbs[0].rotation.x=-swing*0.6;d.limbs[2].rotation.x=swing*0.6;
+  }
+  if(wantedLevel>0&&policeUnits.length===0&&t>8){
+    const p=makeVoxelCar(player.position.x+24,player.position.z+20,0x172c4e,'police');p.userData={police:true};ambientCars.push(p);policeUnits.push(p);
+  }
+  if(wantedLevel===0&&policeUnits.length){for(const p of policeUnits){scene.remove(p);const i=ambientCars.indexOf(p);if(i>=0)ambientCars.splice(i,1);}policeUnits.length=0;}
+  if(wantedReadout)wantedReadout.textContent='★'.repeat(wantedLevel)+'☆'.repeat(5-wantedLevel);
+  drawMinimap();
+}
+const baseUpdate=update;
+update=function(dt){
+  baseUpdate(dt);
+  if(driving&&activeVehicle!==car){
+    if(keys.has('w')||touch.gas)activeVehicle.position.z-=dt*speed*0.7;
+    if(keys.has('s')||touch.brake)activeVehicle.position.z+=dt*speed*0.5;
+    activeVehicle.position.x+=Math.sin(activeVehicle.rotation.y)*speed*dt*0.4;
+  }
+  updateCity(dt);
+};
+// Keyboard and mobile actions.
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='q')toggleWeaponWheel();
+  if(k==='1')setWeapon(1);if(k==='2')setWeapon(2);if(k==='3')setWeapon(3);if(k==='4')setWeapon(4);
+  if(k==='f')beginInteraction('hotwire');
+  if(k==='l')beginInteraction('lockpick');
+  if(k==='escape'){toggleWeaponWheel(false);interactionMode=null;actionPanel.classList.remove('open');}
+});
+document.querySelector('#weapon-toggle').addEventListener('click',()=>toggleWeaponWheel());
+document.querySelector('#hotwire-button').addEventListener('click',()=>beginInteraction('hotwire'));
+document.querySelector('#lockpick-button').addEventListener('click',()=>beginInteraction('lockpick'));
+setWeapon(0);
 
 function animate(){
   const dt=Math.min(clock.getDelta(),0.04);
