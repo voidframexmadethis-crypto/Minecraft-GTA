@@ -328,7 +328,7 @@ const trafficColors=[0xc43e32,0xe0d9c8,0x273d59,0x47734c,0xc28b35,0x24282c,0x8d8
 for(let i=0;i<18;i++){
   const axis=i%2, lane=(Math.floor(i/2)%3-1)*4.5;
   const g=makeVoxelCar(axis?lane:(i%2?1:-1)*28,axis?(i*24-190):(i*19-160),trafficColors[i%trafficColors.length]);
-  g.userData={axis,lane,phase:i*7.3,baseX:g.position.x,baseZ:g.position.z};
+  g.userData={axis,lane,phase:i*7.3,baseX:g.position.x,baseZ:g.position.z,modelYear:i%3===0?'modern':'classic',trackerEnabled:i%3===0,alarmActive:false,trackerAlert:false,unlocked:false,engineStarted:false,stolen:false};
   ambientCars.push(g);
 }
 function makePedestrian(x,z,index){
@@ -345,14 +345,26 @@ function makePedestrian(x,z,index){
     const leg=new THREE.Group();leg.position.set(side*0.2,0.92,0);g.add(leg);cube(leg,legs,0,-0.35,0,0.28,0.7,0.3);
     limbs.push(arm,leg);
   }
-  g.userData={phase:index*1.7,origin:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x+Math.sin(index)*8,0,z+Math.cos(index)*8),limbs};
+  g.userData={phase:index*1.7,origin:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x+Math.sin(index)*8,0,z+Math.cos(index)*8),limbs,index,voiceCooldown:0,personality:index%5,reacting:false};
   pedestrians.push(g);
 }
 for(let i=0;i<26;i++){
   const side=i%2?1:-1;
   makePedestrian(side*(12+Math.floor(i/2)%4*2),-175+i*13,i);
 }
-let wantedLevel=0,weaponWheelOpen=false,selectedWeapon=0,interactionMode=null,interactionProgress=0;
+let wantedLevel=0,weaponWheelOpen=false,selectedWeapon=0,interactionMode=null,interactionProgress=0,interactionTarget=null;
+let npcVoicesEnabled=true,availableVoices=[],voiceReady=false,lastNpcVoiceAt=0;
+const synth=typeof window!=='undefined'&&'speechSynthesis' in window?window.speechSynthesis:null;
+function loadNpcVoices(){if(!synth)return;availableVoices=synth.getVoices().filter(v=>/^en/i.test(v.lang));voiceReady=availableVoices.length>0;}
+if(synth){loadNpcVoices();synth.addEventListener('voiceschanged',loadNpcVoices);}
+function speakNPC(text,style='casual',characterIndex=0){
+  if(!npcVoicesEnabled||!synth||!voiceReady||performance.now()-lastNpcVoiceAt<1800)return;
+  synth.cancel();const line=new SpeechSynthesisUtterance(text);
+  const voice=availableVoices[characterIndex%availableVoices.length];if(voice)line.voice=voice;
+  line.rate=style==='urgent'?1.12:style==='calm'?0.92:0.98;
+  line.pitch=style==='urgent'?1.08:0.94+(characterIndex%4)*0.045;
+  line.volume=0.9;synth.speak(line);lastNpcVoiceAt=performance.now();
+}
 const weapons=['Unarmed','Pistol','SMG','Shotgun','Carbine'];
 const weaponAmmo=[0,48,120,24,150];
 const minimap=document.querySelector('#minimap');
@@ -386,7 +398,7 @@ function beginInteraction(mode){
   const target=nearbyCar();
   if(!target){say('Move closer to a vehicle first.');return;}
   if(target===car){say('Your El Camino is already yours. Press ENTER to drive.');return;}
-  interactionMode=mode;interactionProgress=0;
+  interactionMode=mode;interactionProgress=0;interactionTarget=target;
   actionPanel.classList.add('open');
   actionTitle.textContent=mode==='hotwire'?'HOTWIRE THE IGNITION':'PICK THE DOOR LOCK';
   actionProgress.textContent=mode==='hotwire'?'Tap the timing button when the marker is in the green zone.':'Find the pin sequence: tap when the tumblers line up.';
@@ -394,11 +406,25 @@ function beginInteraction(mode){
 }
 function finishInteraction(success){
   actionPanel.classList.remove('open');
-  if(success){
-    const target=nearbyCar();
-    if(target){target.userData.stolen=true;target.userData.unlocked=true;wantedLevel=Math.min(5,wantedLevel+1);say('VEHICLE STARTED · POLICE ALERT!');}
+  if(success&&interactionTarget){
+    const target=interactionTarget;
+    if(interactionMode==='lockpick'){
+      target.userData.unlocked=true;
+      say('DOOR UNLOCKED · Now complete the ignition hotwire.');
+    }else{
+      if(!target.userData.unlocked){say('The door is still locked. Pick it first.');}
+      else{
+        target.userData.stolen=true;target.userData.engineStarted=true;
+        if(target.userData.trackerEnabled){
+          target.userData.trackerAlert=true;target.userData.alarmActive=true;
+          wantedLevel=Math.min(5,wantedLevel+2);
+          say('TRACKER ALERT · Owner notified · Vehicle location sent to police!');
+          speakNPC('Hey! That car alarm is going off! I am calling the police!', 'urgent', 2);
+        }else{wantedLevel=Math.min(5,wantedLevel+1);say('ENGINE STARTED · Vehicle reported stolen.');}
+      }
+    }
   }else say('The attempt failed. Try again.');
-  interactionMode=null;
+  interactionMode=null;interactionTarget=null;
 }
 document.querySelector('#action-tap').addEventListener('click',()=>{
   if(!interactionMode)return;
@@ -408,11 +434,11 @@ document.querySelector('#action-tap').addEventListener('click',()=>{
 document.querySelector('#action-cancel').addEventListener('click',()=>{interactionMode=null;actionPanel.classList.remove('open');});
 function toggleVehicle(){
   if(driving){
-    driving=false;player.visible=true;player.position.set(car.position.x+2,0,car.position.z+1);say('You stepped out of the El Camino.');return;
+    driving=false;player.visible=true;player.position.set(activeVehicle.position.x+2,0,activeVehicle.position.z+1);say('You stepped out of the vehicle.');activeVehicle=car;return;
   }
   const target=nearbyCar();
   if(!target){say('Walk closer to a vehicle to enter.');return;}
-  if(target!==car&&!target.userData.unlocked){say('This vehicle is locked. Use LOCKPICK or HOTWIRE.');return;}
+  if(target!==car&&(!target.userData.unlocked||!target.userData.engineStarted)){say('Complete the lockpick AND ignition hotwire first.');return;}
   driving=true;player.visible=false;activeVehicle=target;
   say(target===car?'YOU ARE IN THE EL CAMINO · DRIVE!':'STOLEN VEHICLE · POLICE ALERT!');
   if(target!==car)wantedLevel=Math.max(1,wantedLevel);
@@ -443,13 +469,22 @@ function updateCity(dt){
       const target=driving?activeVehicle.position:player.position;
       const delta=target.clone().sub(v.position);delta.y=0;
       if(delta.length()>2){delta.normalize();v.position.addScaledVector(delta,dt*(8+wantedLevel*1.5));v.rotation.y=Math.atan2(-delta.x,-delta.z);}
+      if(v.userData.police&&driving&&activeVehicle.userData.trackerAlert){const tracked=activeVehicle.position.clone().sub(v.position);tracked.y=0;if(tracked.length()<10){say('POLICE · TRACKED VEHICLE INTERCEPTED');wantedLevel=Math.max(1,wantedLevel);}}
     }else if(!data.stolen){
       if(data.axis===0)v.position.z=data.baseZ+Math.sin(t*0.12+data.phase)*18;
       else v.position.x=data.baseX+Math.sin(t*0.12+data.phase)*18;
     }
   }
   for(const npc of pedestrians){
-    const d=npc.userData;d.phase+=dt;
+    const d=npc.userData;d.phase+=dt;d.voiceCooldown=Math.max(0,d.voiceCooldown-dt);
+    const playerPos=driving?activeVehicle.position:player.position;
+    const playerDistance=npc.position.distanceTo(playerPos);
+    if(playerDistance<5&&d.voiceCooldown<=0){
+      const greetings=['Hey, how is it going?','Nice day out here.','You looking for something?','Watch where you are driving!','Stay safe out here.'];
+      speakNPC(greetings[d.personality], 'casual', d.index);d.voiceCooldown=18;
+    }
+    if(playerDistance<3.2&&!d.reacting){d.reacting=true;d.target.copy(d.origin).add(new THREE.Vector3(Math.sign(npc.position.x-playerPos.x)*9,0,Math.sign(npc.position.z-playerPos.z)*9));}
+    if(playerDistance>9)d.reacting=false;
     if(npc.position.distanceTo(d.target)<1.2){d.target.set(d.origin.x+Math.sin(d.phase*0.23)*8,0,d.origin.z+Math.cos(d.phase*0.19)*8);}
     const dir=d.target.clone().sub(npc.position);dir.y=0;
     if(dir.length()>0.1){dir.normalize();npc.position.addScaledVector(dir,dt*0.85);npc.rotation.y=Math.atan2(dir.x,dir.z);}
@@ -480,6 +515,7 @@ addEventListener('keydown',e=>{
 document.querySelector('#weapon-toggle').addEventListener('click',()=>toggleWeaponWheel());
 document.querySelector('#hotwire-button').addEventListener('click',()=>beginInteraction('hotwire'));
 document.querySelector('#lockpick-button').addEventListener('click',()=>beginInteraction('lockpick'));
+document.querySelector('#voice-toggle').addEventListener('click',()=>{npcVoicesEnabled=!npcVoicesEnabled;document.querySelector('#voice-toggle').textContent=npcVoicesEnabled?'NPC VOICES: ON':'NPC VOICES: OFF';if(!npcVoicesEnabled&&synth)synth.cancel();else{loadNpcVoices();say(voiceReady?'NPC voices enabled.':'No device voices available; subtitles remain on.');}});
 setWeapon(0);
 
 function animate(){
