@@ -74,6 +74,37 @@ This sequence should feel tense and messy, with Tracy trying to help Trayvon but
 - Trayvon is shot during a mission, and Tracy takes care of him.
 - Tracy's attempt to obtain pills for Trayvon leads to a tense gang confrontation and shootout; the group eventually gets the pills.
 
+
+## Character: TJ
+
+**TJ** is Tracy's brother and an important supporting character. He should have a meaningful presence in the story rather than being a background name. His exact role in the six-mission opening can be expanded as the story develops.
+
+## Signature vehicle: Trayvon's El Camino lowrider
+
+Trayvon drives an old-school **El Camino lowrider** throughout the game. It is his signature vehicle and should remain recognizable as his main ride.
+
+The El Camino must have functional, visible lowrider hydraulics. The player should be able to operate the hydraulics and see the vehicle lift and bounce in a convincing way. Trayvon also takes on lowrider delivery jobs, with actual driving and delivery objectives rather than jobs that exist only in dialogue or menus.
+
+## Opening mission structure: six missions
+
+The opening playable story is organized into six missions: three with Tracy followed by three with Trayvon. This gives both protagonists a proper introduction before the wider story opens up.
+
+### Tracy's first three missions
+
+1. **The Counselor** — Begin with Tracy in prison. A guard escorts her to the counselor, who asks about her past. This frames the story and leads into the flashback.
+2. **The Bank Job** — Play as Tracy during the bank robbery. The robbery is an active mission with objectives and consequences.
+3. **The Lowrider Getaway** — Tracy steals a lowrider and attempts to escape the police. The chase is playable. The sequence then returns to the counselor, who explains that overcrowding may make Tracy eligible for release in about four months.
+
+TJ, Tracy's brother, is established as part of the story around this opening chapter. His precise mission appearances can be decided as the narrative is developed.
+
+### Trayvon's first three missions
+
+1. **The El Camino** — Introduce Trayvon and his old-school El Camino lowrider. Let the player drive it and try its working hydraulics.
+2. **Lowrider Deliveries** — Trayvon takes on delivery work using the El Camino. The player must physically drive to destinations and complete the deliveries.
+3. **Jayquan's Work** — Trayvon takes a job arranged by his landlord Jayquan, introducing the kind of risky work Jayquan gives him and setting up the later mansion meeting and wider mission chain.
+
+These are the opening mission beats; later missions, including the mansion meeting and Bobo's treasure hunt, follow the opening six. Keep the exact details of future jobs flexible until they are chosen.
+
 ## Creative direction
 
 Keep the experience fully 3D and open-world. Let players retain control during suitable cinematic conversations, especially while piloting the boat. Preserve the distinction between established story facts and details that are still undecided.
