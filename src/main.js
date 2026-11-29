@@ -53,6 +53,22 @@ cube(scene,mats.sidewalk,-10,-0.01,0,2,0.2,180,false);
 cube(scene,mats.sidewalk,10,-0.01,0,2,0.2,180,false);
 for(let z=-85;z<90;z+=12) cube(scene,mats.line,0,0.05,z,0.18,0.025,5,false);
 
+const buildingColliders=[];
+function collidesWithBuilding(position,radius=0.5){
+  for(const b of buildingColliders){
+    const px=THREE.MathUtils.clamp(position.x,b.minX-radius,b.maxX+radius);
+    const pz=THREE.MathUtils.clamp(position.z,b.minZ-radius,b.maxZ+radius);
+    const dx=position.x-px,dz=position.z-pz;
+    if(dx*dx+dz*dz<0.0001)return true;
+  }
+  return false;
+}
+function moveWithBuildingCollision(object,delta,radius=0.5){
+  const next=object.position.clone();next.x+=delta.x;
+  if(!collidesWithBuilding(next,radius))object.position.x=next.x;
+  next.copy(object.position);next.z+=delta.z;
+  if(!collidesWithBuilding(next,radius))object.position.z=next.z;
+}
 function building(x,z,w,d,h,color) {
   const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
   cube(g,mat(color),0,h/2,0,w,h,d);
@@ -66,6 +82,7 @@ function building(x,z,w,d,h,color) {
     cube(g,windowMat,w/2+0.035,4,zz,0.08,1.8,1.5,false);
     cube(g,windowMat,-w/2-0.035,4,zz,0.08,1.8,1.5,false);
   }
+  buildingColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
   return g;
 }
 building(-20,-18,16,18,23,0xb47d58);
@@ -200,8 +217,10 @@ storyContinue.addEventListener('click',()=>{
   }else if(openingStage==='counselor-scene'){
     openingStage='flashback-intro';storyBeat('COUNSELOR','“Tell me what happened, Tracy. Start wherever you need to.”','BEGIN FLASHBACK');
   }else if(openingStage==='flashback-intro'){
-    openingStage='donut-shop';closeStory();say('FLASHBACK · Head to the donut shop.');
-    player.position.set(0,0,10); // The playable flashback chapter will transition from this story marker.
+    openingStage='donut-shop';openingControlUnlocked=true;closeStory();
+    flashbackCar.visible=true;weaponPickup.visible=true;bankMarker.visible=true;
+    player.position.set(-30,0,-82);player.rotation.y=Math.PI/2;cameraYaw=0;
+    say('FLASHBACK · Leave the donut shop and retrieve the weapon from your parked car.');
   }
 });
 
@@ -281,7 +300,10 @@ function update(dt){
     steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
     activeVehicle.rotation.y+=steer*dt*(0.35+Math.abs(speed)*0.035)*Math.sign(speed||1);
     const dir=new THREE.Vector3(Math.sin(activeVehicle.rotation.y),0,Math.cos(activeVehicle.rotation.y));
-    activeVehicle.position.addScaledVector(dir,-speed*dt);
+    const vehicleStep=dir.clone().multiplyScalar(-speed*dt);
+    const beforeMove=activeVehicle.position.clone();
+    moveWithBuildingCollision(activeVehicle,vehicleStep,1.65);
+    if(activeVehicle.position.distanceToSquared(beforeMove)<vehicleStep.lengthSq()*0.15)speed=0;
     if(activeVehicle===car){
       wheelGroups.forEach(w=>w.rotation.y=0);
       wheelGroups.forEach(w=>w.children.forEach(wheel=>wheel.rotation.x-=speed*dt/0.58));
@@ -298,7 +320,7 @@ function update(dt){
     if(move.lengthSq()>0.025){
       const angle=Math.atan2(move.x,move.z)+cameraYaw;
       const step=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(Math.min(1,move.length())*7*dt);
-      player.position.add(step);player.rotation.y=angle;
+      moveWithBuildingCollision(player,step,0.48);player.rotation.y=angle;
       walkPhase+=dt*10*Math.min(1,move.length());
     }
     const walking=move.lengthSq()>0.025;
@@ -404,6 +426,7 @@ function storyBuilding(x,z,w,d,h,paint,label){
   cube(g,signPaint,0,h-0.8,d/2+0.2,w*0.72,0.8,0.22,false);
   const labelMesh=cube(g,worldMat(0xf4e5c8),0,h-0.78,d/2+0.33,w*0.56,0.16,0.04,false);
   labelMesh.userData.label=label;
+  buildingColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
   return g;
 }
 storyBuilding(-30,-82,18,14,8,shopPaint,'DONUT SHOP');
@@ -600,10 +623,6 @@ function updateCity(dt){
       storyBeat('COUNSELOR','“Take a seat. I want to hear your side of what happened.”');
     }
   }
-  if(openingStage==='donut-shop'){
-    // Keep the existing city playable while the full donut-shop/bank mission set is built.
-    if(player.position.distanceTo(new THREE.Vector3(0,0,10))>2){openingStage='free-roam';}
-  }
   for(const v of ambientCars){
     const data=v.userData;
     if(data.police){
@@ -612,8 +631,10 @@ function updateCity(dt){
       if(delta.length()>2){delta.normalize();v.position.addScaledVector(delta,dt*(8+wantedLevel*1.5));v.rotation.y=Math.atan2(-delta.x,-delta.z);}
       if(v.userData.police&&driving&&activeVehicle.userData.trackerAlert){const tracked=activeVehicle.position.clone().sub(v.position);tracked.y=0;if(tracked.length()<10){say('POLICE · TRACKED VEHICLE INTERCEPTED');wantedLevel=Math.max(1,wantedLevel);}}
     }else if(!data.stolen){
-      if(data.axis===0)v.position.z=data.baseZ+Math.sin(t*0.12+data.phase)*18;
-      else v.position.x=data.baseX+Math.sin(t*0.12+data.phase)*18;
+      const desired=data.axis===0?new THREE.Vector3(v.position.x,data.baseY??v.position.y,data.baseZ+Math.sin(t*0.12+data.phase)*18):new THREE.Vector3(data.baseX+Math.sin(t*0.12+data.phase)*18,data.baseY??v.position.y,v.position.z);
+      const trafficStep=desired.sub(v.position);
+      const oldPos=v.position.clone();moveWithBuildingCollision(v,trafficStep,1.6);
+      if(v.position.distanceToSquared(oldPos)<trafficStep.lengthSq()*0.1)data.phase+=dt*1.8;
     }
   }
   for(const npc of pedestrians){
