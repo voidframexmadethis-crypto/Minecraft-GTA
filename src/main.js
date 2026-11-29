@@ -628,7 +628,7 @@ function updateCity(dt){
     if(data.police){
       const target=driving?activeVehicle.position:player.position;
       const delta=target.clone().sub(v.position);delta.y=0;
-      if(delta.length()>2){delta.normalize();v.position.addScaledVector(delta,dt*(8+wantedLevel*1.5));v.rotation.y=Math.atan2(-delta.x,-delta.z);}
+      if(delta.length()>2){delta.normalize();const policeStep=delta.multiplyScalar(dt*(8+wantedLevel*1.5));moveWithBuildingCollision(v,policeStep,1.65);v.rotation.y=Math.atan2(-delta.x,-delta.z);}
       if(v.userData.police&&driving&&activeVehicle.userData.trackerAlert){const tracked=activeVehicle.position.clone().sub(v.position);tracked.y=0;if(tracked.length()<10){say('POLICE · TRACKED VEHICLE INTERCEPTED');wantedLevel=Math.max(1,wantedLevel);}}
     }else if(!data.stolen){
       const desired=data.axis===0?new THREE.Vector3(v.position.x,data.baseY??v.position.y,data.baseZ+Math.sin(t*0.12+data.phase)*18):new THREE.Vector3(data.baseX+Math.sin(t*0.12+data.phase)*18,data.baseY??v.position.y,v.position.z);
